@@ -24,38 +24,53 @@
       color: #f8fafc;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Custom scrollbar for dark mode */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     input[type='number']::-webkit-inner-spin-button,
-    input[type='number']::-webkit-outer-spin-button {
-      opacity: 0.4;
+    input[type='number']::-webkit-outer-spin-button { opacity: 0.4; }
+
+    /* 공통 컴포넌트 스타일 (HTML 클래스 반복 축소) */
+    .card-surface {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 1rem;
     }
     .tab-btn {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid #334155;
+      background-color: #1e293b;
+      color: #cbd5e1;
       transition: all 0.15s ease-in-out;
     }
+    @media (min-width: 640px) {
+      .tab-btn { font-size: 0.875rem; }
+    }
+    .tab-btn:hover { background-color: #334155; }
     .tab-btn.active {
       background-color: #2563eb;
       color: #ffffff;
       border-color: #3b82f6;
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
     }
-    .card-surface {
-      background-color: #1e293b;
-      border: 1px solid #334155;
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 0.25rem;
     }
     .input-field {
+      width: 100%;
       background-color: #0f172a;
       border: 1px solid #334155;
+      border-radius: 0.75rem;
+      padding: 0.625rem 0.875rem;
+      font-size: 0.875rem;
+      font-weight: 600;
       color: #f8fafc;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
@@ -64,18 +79,30 @@
       border-color: #3b82f6;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
     }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+      padding-bottom: 0.625rem;
+    }
+    .section-bar {
+      width: 0.375rem;
+      height: 1.25rem;
+      border-radius: 9999px;
+      background-color: #3b82f6;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center px-3 py-4 sm:py-6 pb-28">
 
-  <!-- Main Container -->
   <div class="w-full max-w-2xl space-y-4">
 
     <!-- Header -->
-    <header class="card-surface rounded-2xl p-4 flex items-center justify-between gap-3 shadow-lg">
+    <header class="card-surface p-4 flex items-center justify-between gap-3 shadow-lg">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-11 h-11 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-md shadow-blue-900/40">
-          <!-- Steel Beam Icon SVG -->
           <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
             <rect x="4" y="3" width="16" height="3.5" rx="0.8" />
             <rect x="10.25" y="6.5" width="3.5" height="11" />
@@ -89,31 +116,23 @@
       </div>
 
       <!-- Density Input -->
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5">
-          <label for="densityInput" class="text-xs font-medium text-slate-300 whitespace-nowrap">비중</label>
-          <input
-            id="densityInput"
-            type="number"
-            step="0.01"
-            min="0.1"
-            value="7.85"
-            class="w-14 bg-transparent text-right text-sm font-semibold text-blue-400 focus:outline-none"
-          />
-        </div>
+      <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
+        <label for="densityInput" class="text-xs font-medium text-slate-300 whitespace-nowrap">비중</label>
+        <input id="densityInput" type="number" step="0.01" min="0.1" value="7.85"
+          class="w-14 bg-transparent text-right text-sm font-semibold text-blue-400 focus:outline-none" />
       </div>
     </header>
 
     <!-- 7 Navigation Tabs -->
-    <nav class="card-surface rounded-2xl p-2 shadow-md">
+    <nav class="card-surface p-2 shadow-md">
       <div class="flex flex-wrap gap-1.5 justify-center sm:justify-start" id="tabContainer">
-        <button data-tab="hbeam" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">H형강</button>
-        <button data-tab="bh" class="tab-btn active px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">비정형 H빔</button>
-        <button data-tab="cbeam" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">C형강</button>
-        <button data-tab="angle" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">ㄱ자 앵글</button>
-        <button data-tab="deck" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">데크 플레이트</button>
-        <button data-tab="etc" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">기타 부재</button>
-        <button data-tab="drawing" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-700/70 bg-emerald-950/60 text-emerald-300 hover:bg-emerald-900/60 flex items-center gap-1">
+        <button data-tab="hbeam" class="tab-btn">H형강</button>
+        <button data-tab="bh" class="tab-btn active">비정형 H빔</button>
+        <button data-tab="cbeam" class="tab-btn">C형강</button>
+        <button data-tab="angle" class="tab-btn">ㄱ자 앵글</button>
+        <button data-tab="deck" class="tab-btn">데크 플레이트</button>
+        <button data-tab="etc" class="tab-btn">기타 부재</button>
+        <button data-tab="drawing" class="tab-btn !border-emerald-700/70 !bg-emerald-950/60 !text-emerald-300 hover:!bg-emerald-900/60 flex items-center gap-1">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
@@ -123,77 +142,49 @@
     </nav>
 
     <!-- Main Calculator Card -->
-    <main class="card-surface rounded-2xl p-4 sm:p-5 shadow-lg space-y-5">
+    <main class="card-surface p-4 sm:p-5 shadow-lg space-y-5">
 
       <!-- Tab: H형강 (KS Standard) -->
       <section id="panel-hbeam" class="tab-panel hidden space-y-4">
-        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-2.5">
-          <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+        <div class="section-header">
+          <span class="section-bar"></span>
           <h2 class="text-base font-bold text-white">H형강 (KS 규격 선택)</h2>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div class="sm:col-span-2">
-            <label for="hbeamSpec" class="block text-xs font-medium text-slate-300 mb-1.5">규격 선택 (H × B × tw × tf)</label>
-            <select id="hbeamSpec" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-medium">
-              <!-- Populated by JS -->
-            </select>
+            <label for="hbeamSpec" class="field-label mb-1.5">규격 선택 (H × B × tw × tf)</label>
+            <select id="hbeamSpec" class="input-field font-medium"></select>
           </div>
           <div>
-            <label for="hbeamLen" class="block text-xs font-medium text-slate-300 mb-1.5">길이 (m)</label>
-            <input id="hbeamLen" type="number" step="0.01" min="0" value="6" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+            <label for="hbeamLen" class="field-label mb-1.5">길이 (m)</label>
+            <input id="hbeamLen" type="number" step="0.01" min="0" value="6" class="input-field" />
           </div>
           <div>
-            <label for="hbeamQty" class="block text-xs font-medium text-slate-300 mb-1.5">수량 (EA)</label>
-            <input id="hbeamQty" type="number" step="1" min="1" value="1" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+            <label for="hbeamQty" class="field-label mb-1.5">수량 (EA)</label>
+            <input id="hbeamQty" type="number" step="1" min="1" value="1" class="input-field" />
           </div>
         </div>
       </section>
 
       <!-- Tab: 비정형 H빔 (BH 직접 입력 - 전체 높이 H 기준) -->
       <section id="panel-bh" class="tab-panel space-y-4">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-2.5">
+        <div class="section-header justify-between">
           <div class="flex items-center gap-2">
-            <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+            <span class="section-bar"></span>
             <h2 class="text-base font-bold text-white">비정형 H빔 (BH 직접 입력)</h2>
           </div>
           <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">전체 춤(H) 기준</span>
         </div>
-
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="bhH" class="block text-xs font-medium text-slate-300 mb-1">전체 높이 H (mm)</label>
-            <input id="bhH" type="number" step="1" min="1" value="560" placeholder="예: 560" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhTw" class="block text-xs font-medium text-slate-300 mb-1">웹 두께 tw (mm)</label>
-            <input id="bhTw" type="number" step="0.1" min="0.1" value="9" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhB1" class="block text-xs font-medium text-slate-300 mb-1">상부 플랜지 폭 B1 (mm)</label>
-            <input id="bhB1" type="number" step="1" min="1" value="300" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhTf1" class="block text-xs font-medium text-slate-300 mb-1">상부 플랜지 두께 tf1 (mm)</label>
-            <input id="bhTf1" type="number" step="0.1" min="0.1" value="14" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhB2" class="block text-xs font-medium text-slate-300 mb-1">하부 플랜지 폭 B2 (mm)</label>
-            <input id="bhB2" type="number" step="1" min="1" value="300" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhTf2" class="block text-xs font-medium text-slate-300 mb-1">하부 플랜지 두께 tf2 (mm)</label>
-            <input id="bhTf2" type="number" step="0.1" min="0.1" value="14" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhLen" class="block text-xs font-medium text-slate-300 mb-1">길이 (m)</label>
-            <input id="bhLen" type="number" step="0.01" min="0.01" value="6" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="bhQty" class="block text-xs font-medium text-slate-300 mb-1">수량 (EA)</label>
-            <input id="bhQty" type="number" step="1" min="1" value="10" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="bhH" class="field-label">전체 높이 H (mm)</label><input id="bhH" type="number" step="1" min="1" value="560" placeholder="예: 560" class="input-field" /></div>
+          <div><label for="bhTw" class="field-label">웹 두께 tw (mm)</label><input id="bhTw" type="number" step="0.1" min="0.1" value="9" class="input-field" /></div>
+          <div><label for="bhB1" class="field-label">상부 플랜지 폭 B1 (mm)</label><input id="bhB1" type="number" step="1" min="1" value="300" class="input-field" /></div>
+          <div><label for="bhTf1" class="field-label">상부 플랜지 두께 tf1 (mm)</label><input id="bhTf1" type="number" step="0.1" min="0.1" value="14" class="input-field" /></div>
+          <div><label for="bhB2" class="field-label">하부 플랜지 폭 B2 (mm)</label><input id="bhB2" type="number" step="1" min="1" value="300" class="input-field" /></div>
+          <div><label for="bhTf2" class="field-label">하부 플랜지 두께 tf2 (mm)</label><input id="bhTf2" type="number" step="0.1" min="0.1" value="14" class="input-field" /></div>
+          <div><label for="bhLen" class="field-label">길이 (m)</label><input id="bhLen" type="number" step="0.01" min="0.01" value="6" class="input-field" /></div>
+          <div><label for="bhQty" class="field-label">수량 (EA)</label><input id="bhQty" type="number" step="1" min="1" value="10" class="input-field" /></div>
         </div>
-
         <p class="text-[11px] text-slate-400">
           * 플랜지 두께를 포함한 <strong class="text-slate-200">전체 높이(H)</strong>를 입력하세요. 순웹 높이는 <code class="text-blue-300">H - tf1 - tf2</code>로 자동 계산됩니다.
         </p>
@@ -201,106 +192,60 @@
 
       <!-- Tab: C형강 -->
       <section id="panel-cbeam" class="tab-panel hidden space-y-4">
-        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-2.5">
-          <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+        <div class="section-header">
+          <span class="section-bar"></span>
           <h2 class="text-base font-bold text-white">C형강 (립 찬넬 외경 입력)</h2>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="cH" class="block text-xs font-medium text-slate-300 mb-1">높이 H (mm)</label>
-            <input id="cH" type="number" step="1" min="1" value="100" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="cA" class="block text-xs font-medium text-slate-300 mb-1">폭 A (mm)</label>
-            <input id="cA" type="number" step="1" min="1" value="50" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="cC" class="block text-xs font-medium text-slate-300 mb-1">립 C (mm)</label>
-            <input id="cC" type="number" step="1" min="0" value="20" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="cT" class="block text-xs font-medium text-slate-300 mb-1">두께 t (mm)</label>
-            <input id="cT" type="number" step="0.1" min="0.1" value="2.3" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="cLen" class="block text-xs font-medium text-slate-300 mb-1">길이 (m)</label>
-            <input id="cLen" type="number" step="0.01" min="0.01" value="6" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="cQty" class="block text-xs font-medium text-slate-300 mb-1">수량 (EA)</label>
-            <input id="cQty" type="number" step="1" min="1" value="10" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="cH" class="field-label">높이 H (mm)</label><input id="cH" type="number" step="1" min="1" value="100" class="input-field" /></div>
+          <div><label for="cA" class="field-label">폭 A (mm)</label><input id="cA" type="number" step="1" min="1" value="50" class="input-field" /></div>
+          <div><label for="cC" class="field-label">립 C (mm)</label><input id="cC" type="number" step="1" min="0" value="20" class="input-field" /></div>
+          <div><label for="cT" class="field-label">두께 t (mm)</label><input id="cT" type="number" step="0.1" min="0.1" value="2.3" class="input-field" /></div>
+          <div><label for="cLen" class="field-label">길이 (m)</label><input id="cLen" type="number" step="0.01" min="0.01" value="6" class="input-field" /></div>
+          <div><label for="cQty" class="field-label">수량 (EA)</label><input id="cQty" type="number" step="1" min="1" value="10" class="input-field" /></div>
         </div>
         <p class="text-[11px] text-slate-400">* 단면 전개 길이 근사식: <code class="text-blue-300">(H + 2A + 2C - 4t) × t</code></p>
       </section>
 
       <!-- Tab: ㄱ자 앵글 -->
       <section id="panel-angle" class="tab-panel hidden space-y-4">
-        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-2.5">
-          <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+        <div class="section-header">
+          <span class="section-bar"></span>
           <h2 class="text-base font-bold text-white">ㄱ자 앵글 (L형강)</h2>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="angA" class="block text-xs font-medium text-slate-300 mb-1">변 A (mm)</label>
-            <input id="angA" type="number" step="1" min="1" value="50" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="angB" class="block text-xs font-medium text-slate-300 mb-1">변 B (mm)</label>
-            <input id="angB" type="number" step="1" min="1" value="50" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="angT" class="block text-xs font-medium text-slate-300 mb-1">두께 t (mm)</label>
-            <input id="angT" type="number" step="0.1" min="0.1" value="6" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="angLen" class="block text-xs font-medium text-slate-300 mb-1">길이 (m)</label>
-            <input id="angLen" type="number" step="0.01" min="0.01" value="6" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div class="col-span-2">
-            <label for="angQty" class="block text-xs font-medium text-slate-300 mb-1">수량 (EA)</label>
-            <input id="angQty" type="number" step="1" min="1" value="5" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="angA" class="field-label">변 A (mm)</label><input id="angA" type="number" step="1" min="1" value="50" class="input-field" /></div>
+          <div><label for="angB" class="field-label">변 B (mm)</label><input id="angB" type="number" step="1" min="1" value="50" class="input-field" /></div>
+          <div><label for="angT" class="field-label">두께 t (mm)</label><input id="angT" type="number" step="0.1" min="0.1" value="6" class="input-field" /></div>
+          <div><label for="angLen" class="field-label">길이 (m)</label><input id="angLen" type="number" step="0.01" min="0.01" value="6" class="input-field" /></div>
+          <div class="col-span-2"><label for="angQty" class="field-label">수량 (EA)</label><input id="angQty" type="number" step="1" min="1" value="5" class="input-field" /></div>
         </div>
         <p class="text-[11px] text-slate-400">* 단면적 산식: <code class="text-blue-300">(A + B - t) × t</code></p>
       </section>
 
       <!-- Tab: 데크 플레이트 -->
       <section id="panel-deck" class="tab-panel hidden space-y-4">
-        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-2.5">
-          <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+        <div class="section-header">
+          <span class="section-bar"></span>
           <h2 class="text-base font-bold text-white">데크 플레이트</h2>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="deckUnit" class="block text-xs font-medium text-slate-300 mb-1">단위중량 (kg/m²)</label>
-            <input id="deckUnit" type="number" step="0.01" min="0.1" value="10.8" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="deckW" class="block text-xs font-medium text-slate-300 mb-1">폭 (m)</label>
-            <input id="deckW" type="number" step="0.01" min="0.01" value="0.6" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="deckLen" class="block text-xs font-medium text-slate-300 mb-1">길이 (m)</label>
-            <input id="deckLen" type="number" step="0.01" min="0.01" value="3" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="deckQty" class="block text-xs font-medium text-slate-300 mb-1">수량 (EA)</label>
-            <input id="deckQty" type="number" step="1" min="1" value="20" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="deckUnit" class="field-label">단위중량 (kg/m²)</label><input id="deckUnit" type="number" step="0.01" min="0.1" value="10.8" class="input-field" /></div>
+          <div><label for="deckW" class="field-label">폭 (m)</label><input id="deckW" type="number" step="0.01" min="0.01" value="0.6" class="input-field" /></div>
+          <div><label for="deckLen" class="field-label">길이 (m)</label><input id="deckLen" type="number" step="0.01" min="0.01" value="3" class="input-field" /></div>
+          <div><label for="deckQty" class="field-label">수량 (EA)</label><input id="deckQty" type="number" step="1" min="1" value="20" class="input-field" /></div>
         </div>
       </section>
 
       <!-- Tab: 기타 부재 (강판 / 환봉 / 파이프) -->
       <section id="panel-etc" class="tab-panel hidden space-y-4">
-        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-2.5">
-          <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+        <div class="section-header">
+          <span class="section-bar"></span>
           <h2 class="text-base font-bold text-white">기타 부재 (강판 / 환봉 / 파이프)</h2>
         </div>
-
         <div>
-          <label for="etcType" class="block text-xs font-medium text-slate-300 mb-1.5">부재 종류</label>
-          <select id="etcType" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+          <label for="etcType" class="field-label mb-1.5">부재 종류</label>
+          <select id="etcType" class="input-field">
             <option value="plate">강판 (Plate: t × W × L)</option>
             <option value="rod">환봉 (Round Bar: D × L)</option>
             <option value="pipe">강관 파이프 (Pipe: OD × t × L)</option>
@@ -308,50 +253,29 @@
         </div>
 
         <div class="grid grid-cols-2 gap-3" id="etcFieldsPlate">
-          <div>
-            <label for="plT" class="block text-xs font-medium text-slate-300 mb-1">두께 t (mm)</label>
-            <input id="plT" type="number" step="0.1" min="0.1" value="12" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="plW" class="block text-xs font-medium text-slate-300 mb-1">폭 W (mm)</label>
-            <input id="plW" type="number" step="1" min="1" value="300" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="plT" class="field-label">두께 t (mm)</label><input id="plT" type="number" step="0.1" min="0.1" value="12" class="input-field" /></div>
+          <div><label for="plW" class="field-label">폭 W (mm)</label><input id="plW" type="number" step="1" min="1" value="300" class="input-field" /></div>
         </div>
 
         <div class="grid grid-cols-1 gap-3 hidden" id="etcFieldsRod">
-          <div>
-            <label for="rodD" class="block text-xs font-medium text-slate-300 mb-1">직경 D (mm)</label>
-            <input id="rodD" type="number" step="0.1" min="0.1" value="25" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="rodD" class="field-label">직경 D (mm)</label><input id="rodD" type="number" step="0.1" min="0.1" value="25" class="input-field" /></div>
         </div>
 
         <div class="grid grid-cols-2 gap-3 hidden" id="etcFieldsPipe">
-          <div>
-            <label for="pipeOD" class="block text-xs font-medium text-slate-300 mb-1">외경 OD (mm)</label>
-            <input id="pipeOD" type="number" step="0.1" min="0.1" value="114.3" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="pipeT" class="block text-xs font-medium text-slate-300 mb-1">두께 t (mm)</label>
-            <input id="pipeT" type="number" step="0.1" min="0.1" value="4.5" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="pipeOD" class="field-label">외경 OD (mm)</label><input id="pipeOD" type="number" step="0.1" min="0.1" value="114.3" class="input-field" /></div>
+          <div><label for="pipeT" class="field-label">두께 t (mm)</label><input id="pipeT" type="number" step="0.1" min="0.1" value="4.5" class="input-field" /></div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="etcLen" class="block text-xs font-medium text-slate-300 mb-1">길이 (m)</label>
-            <input id="etcLen" type="number" step="0.01" min="0.01" value="1" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
-          <div>
-            <label for="etcQty" class="block text-xs font-medium text-slate-300 mb-1">수량 (EA)</label>
-            <input id="etcQty" type="number" step="1" min="1" value="1" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
-          </div>
+          <div><label for="etcLen" class="field-label">길이 (m)</label><input id="etcLen" type="number" step="0.01" min="0.01" value="1" class="input-field" /></div>
+          <div><label for="etcQty" class="field-label">수량 (EA)</label><input id="etcQty" type="number" step="1" min="1" value="1" class="input-field" /></div>
         </div>
       </section>
 
       <!-- Tab: 도면 업로드 -->
       <section id="panel-drawing" class="tab-panel hidden space-y-4">
-        <div class="flex items-center gap-2 border-b border-slate-700/80 pb-2.5">
-          <span class="w-1.5 h-5 rounded-full bg-emerald-500"></span>
+        <div class="section-header">
+          <span class="section-bar !bg-emerald-500"></span>
           <h2 class="text-base font-bold text-white">도면 업로드 및 미리보기</h2>
         </div>
 
@@ -382,12 +306,10 @@
             <span id="diagramUnitWeight" class="block text-[11px] font-bold text-emerald-400 mt-0.5">단위중량: 0.00 kg/m</span>
           </div>
         </div>
-        <div id="svgDiagramContainer" class="w-full flex items-center justify-center min-h-[140px]">
-          <!-- Dynamic SVG rendered by JS -->
-        </div>
+        <div id="svgDiagramContainer" class="w-full flex items-center justify-center min-h-[140px]"></div>
       </div>
 
-      <!-- Live Result Box (Hidden on Drawing Tab) -->
+      <!-- Live Result Box -->
       <div id="resultSection" class="space-y-3 pt-1">
         <div id="errorBox" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/60 px-3.5 py-2.5 text-xs font-medium text-rose-200"></div>
 
@@ -402,17 +324,17 @@
           </div>
         </div>
 
-        <button id="addToListBtn" type="button" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-sm font-bold shadow-lg shadow-blue-900/40 transition flex items-center justify-center gap-1.5">
-          <span>+ 물량표에 추가하기</span>
+        <button id="addToListBtn" type="button" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-sm font-bold shadow-lg shadow-blue-900/40 transition">
+          + 물량표에 추가하기
         </button>
       </div>
     </main>
 
-    <!-- Material List (물량표) Card -->
-    <section class="card-surface rounded-2xl p-4 sm:p-5 shadow-lg space-y-3.5">
+    <!-- 산출 내역 (localStorage 연동) Card -->
+    <section class="card-surface p-4 sm:p-5 shadow-lg space-y-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-2.5">
         <div class="flex items-center gap-2">
-          <span class="w-1.5 h-5 rounded-full bg-indigo-500"></span>
+          <span class="section-bar !bg-indigo-500"></span>
           <h2 class="text-base font-bold text-white">산출 내역</h2>
           <span id="listCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0건</span>
         </div>
@@ -449,7 +371,7 @@
   <!-- Fixed Bottom Producer Badge -->
   <footer class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur border-t border-slate-800 shadow-2xl">
     <div class="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
-      <a href="mailto:hjaeyoung0308@gmail.com"
+      <a id="authorMailLink" href="mailto:hjaeyoung0308@gmail.com"
         class="flex-1 min-w-0 bg-gradient-to-r from-slate-800 to-slate-900 border border-blue-400/50 rounded-xl px-3 py-2 flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1 sm:gap-2 active:scale-95 transition">
         <div class="flex items-center gap-2 whitespace-nowrap">
           <span class="w-6 h-6 rounded-full bg-blue-500/20 border border-blue-400/50 flex items-center justify-center shrink-0">
@@ -457,18 +379,16 @@
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
             </svg>
           </span>
-          <span class="leading-none whitespace-nowrap">
-            <span class="text-blue-300 text-sm font-extrabold tracking-wide whitespace-nowrap">Produced by</span>
-            <span class="text-sm font-extrabold tracking-wide ml-1.5 text-emerald-400 whitespace-nowrap">허재영</span>
+          <span class="text-sm font-extrabold tracking-wide leading-none">
+            <span class="text-blue-300">Produced by</span>
+            <span class="text-emerald-400 ml-1">허재영</span>
           </span>
         </div>
-        <span class="inline-flex items-center gap-1 text-[11px] text-slate-200 bg-slate-700/60 border border-slate-600/60 px-2.5 py-0.5 rounded-lg whitespace-nowrap">
-          <span class="whitespace-nowrap">hjaeyoung0308@gmail.com</span>
-        </span>
+        <span id="authorEmailText" class="text-[11px] text-slate-200 bg-slate-700/60 border border-slate-600/60 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
       </a>
       <button id="copyEmailBtn" type="button"
-        class="shrink-0 flex flex-col items-center justify-center text-[11px] font-bold text-slate-100 bg-blue-600 hover:bg-blue-500 px-3 py-2.5 rounded-xl transition active:scale-95 whitespace-nowrap">
-        <span class="whitespace-nowrap">주소 복사</span>
+        class="shrink-0 text-[11px] font-bold text-slate-100 bg-blue-600 hover:bg-blue-500 px-3 py-3 rounded-xl transition active:scale-95 whitespace-nowrap">
+        주소 복사
       </button>
     </div>
   </footer>
@@ -478,37 +398,72 @@
 
   <script>
     // ==============================
-    // 1. KS H형강 규격 데이터 (kg/m)
+    // 1. 상수 및 KS H형강 구조화 데이터
     // ==============================
+    const AUTHOR_EMAIL = 'hjaeyoung0308@gmail.com';
+    const STORAGE_KEY = 'steel_weight_list_v1';
+
+    // 문자열 파싱 없이 계산·단면도에 직접 사용할 수 있도록 수치 포함
     const KS_H_BEAMS = [
-      { label: 'H-100×100×6×8', unitKg: 17.2 },
-      { label: 'H-125×125×6.5×9', unitKg: 23.8 },
-      { label: 'H-150×150×7×10', unitKg: 31.5 },
-      { label: 'H-175×175×7.5×11', unitKg: 40.2 },
-      { label: 'H-200×100×5.5×8', unitKg: 21.3 },
-      { label: 'H-200×200×8×12', unitKg: 49.9 },
-      { label: 'H-250×125×6×9', unitKg: 29.6 },
-      { label: 'H-250×250×9×14', unitKg: 72.4 },
-      { label: 'H-300×150×6.5×9', unitKg: 36.7 },
-      { label: 'H-300×300×10×15', unitKg: 94.0 },
-      { label: 'H-350×175×7×11', unitKg: 49.6 },
-      { label: 'H-400×200×8×13', unitKg: 66.0 },
-      { label: 'H-400×400×13×21', unitKg: 172.0 },
-      { label: 'H-450×200×9×14', unitKg: 76.0 },
-      { label: 'H-500×200×10×16', unitKg: 89.6 },
-      { label: 'H-600×200×11×17', unitKg: 106.0 }
+      { label: 'H-100×100×6×8', H: 100, B: 100, tw: 6, tf: 8, unitKg: 17.2 },
+      { label: 'H-125×125×6.5×9', H: 125, B: 125, tw: 6.5, tf: 9, unitKg: 23.8 },
+      { label: 'H-150×150×7×10', H: 150, B: 150, tw: 7, tf: 10, unitKg: 31.5 },
+      { label: 'H-175×175×7.5×11', H: 175, B: 175, tw: 7.5, tf: 11, unitKg: 40.2 },
+      { label: 'H-200×100×5.5×8', H: 200, B: 100, tw: 5.5, tf: 8, unitKg: 21.3 },
+      { label: 'H-200×200×8×12', H: 200, B: 200, tw: 8, tf: 12, unitKg: 49.9 },
+      { label: 'H-250×125×6×9', H: 250, B: 125, tw: 6, tf: 9, unitKg: 29.6 },
+      { label: 'H-250×250×9×14', H: 250, B: 250, tw: 9, tf: 14, unitKg: 72.4 },
+      { label: 'H-300×150×6.5×9', H: 300, B: 150, tw: 6.5, tf: 9, unitKg: 36.7 },
+      { label: 'H-300×300×10×15', H: 300, B: 300, tw: 10, tf: 15, unitKg: 94.0 },
+      { label: 'H-350×175×7×11', H: 350, B: 175, tw: 7, tf: 11, unitKg: 49.6 },
+      { label: 'H-400×200×8×13', H: 400, B: 200, tw: 8, tf: 13, unitKg: 66.0 },
+      { label: 'H-400×400×13×21', H: 400, B: 400, tw: 13, tf: 21, unitKg: 172.0 },
+      { label: 'H-450×200×9×14', H: 450, B: 200, tw: 9, tf: 14, unitKg: 76.0 },
+      { label: 'H-500×200×10×16', H: 500, B: 200, tw: 10, tf: 16, unitKg: 89.6 },
+      { label: 'H-600×200×11×17', H: 600, B: 200, tw: 11, tf: 17, unitKg: 106.0 }
     ];
 
-    const STORAGE_KEY = 'steel_weight_list_v1';
     let currentTab = 'bh';
     let currentCalc = null;
     let itemsList = [];
+    let toastTimer = null;
+    let currentDrawingUrl = null;
 
-    // DOM Helpers
+    // ==============================
+    // 2. 공통 유틸리티 (검증·계산·합계·복사)
+    // ==============================
     const $ = (id) => document.getElementById(id);
 
-    // Toast feedback (Never use alert/confirm)
-    let toastTimer = null;
+    // 빈 문자열이나 NaN을 안전하게 구분하여 숫자 반환
+    const getNum = (id) => {
+      const raw = $(id)?.value;
+      if (raw === undefined || raw === null || String(raw).trim() === '') return NaN;
+      return Number(raw);
+    };
+
+    // 모든 인자가 유한한 양수(> 0)인지 검증
+    const isPositiveFinite = (...vals) => vals.every((v) => Number.isFinite(v) && v > 0);
+
+    // 단면적(mm²) → 단위중량(kg/m) 변환
+    const areaToUnitKg = (areaMm2, density) => (areaMm2 * density) / 1000;
+
+    // 공통 결과 객체 생성 (미사용 id, dims 필드 제외)
+    function makeResult({ category, label, unitWeightKgPerM, lengthM, qty }) {
+      return {
+        category,
+        label,
+        lengthM,
+        qty,
+        unitWeightKgPerM,
+        totalWeightKg: unitWeightKgPerM * lengthM * qty
+      };
+    }
+
+    // 공통 합계 중량 계산 (렌더링·복사·CSV 모두 재사용)
+    const getTotalWeight = () =>
+      itemsList.reduce((sum, item) => sum + (Number(item.totalWeightKg) || 0), 0);
+
+    // 토스트 알림 (alert/confirm 미사용)
     function showToast(msg) {
       const el = $('toast');
       el.textContent = msg;
@@ -521,7 +476,7 @@
       }, 2200);
     }
 
-    // Shared clipboard helper (iFrame/mobile safe)
+    // 공통 클립보드 복사 유틸
     function copyText(text, successMsg) {
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -532,61 +487,25 @@
       try {
         document.execCommand('copy');
         showToast(successMsg);
-      } catch (err) {
+      } catch {
         showToast('복사에 실패했습니다.');
       }
       document.body.removeChild(textarea);
     }
 
-    // ==============================
-    // 2. H형강 규격 셀렉트 초기화 & BH 계산 함수
-    // ==============================
+    // 이메일 상수 바인딩
+    $('authorMailLink').href = `mailto:${AUTHOR_EMAIL}`;
+    $('authorEmailText').textContent = AUTHOR_EMAIL;
+
+    // H형강 규격 셀렉트 초기화
     const hbeamSelect = $('hbeamSpec');
-    if (hbeamSelect) {
-      hbeamSelect.innerHTML = KS_H_BEAMS.map(
-        (item) => `<option value="${item.unitKg}" data-label="${item.label}">${item.label} (${item.unitKg} kg/m)</option>`
-      ).join('');
-      hbeamSelect.selectedIndex = 8; // 기본: H-300×150×6.5×9
-    }
-
-    function calcBhWeight({ H, tw, B1, tf1, B2, tf2, lengthM, qty, density = 7.85 }) {
-      const h = Number(H);
-      const tWeb = Number(tw);
-      const b1 = Number(B1);
-      const t1 = Number(tf1);
-      const b2 = Number(B2);
-      const t2 = Number(tf2);
-      const len = Number(lengthM);
-      const count = Number(qty);
-      const rho = Number(density);
-
-      if ([h, tWeb, b1, t1, b2, t2, len, count, rho].some((v) => !Number.isFinite(v) || v <= 0)) {
-        return { error: '모든 치수와 수량, 비중은 0보다 큰 숫자로 입력하세요.' };
-      }
-
-      const webHeight = h - t1 - t2;
-      if (webHeight <= 0) {
-        return { error: '전체 높이(H)는 상·하부 플랜지 두께 합(tf1 + tf2)보다 커야 합니다.' };
-      }
-
-      // 단면적 (mm^2): 순웹 + 상부 플랜지 + 하부 플랜지
-      const areaMm2 = webHeight * tWeb + b1 * t1 + b2 * t2;
-      const unitWeightKgPerM = (areaMm2 * rho) / 1000;
-      const totalWeightKg = unitWeightKgPerM * len * count;
-
-      return {
-        category: '비정형 H빔',
-        label: `BH-${h}×${b1}/${b2} (웹${webHeight})`,
-        lengthM: len,
-        qty: count,
-        unitWeightKgPerM,
-        totalWeightKg,
-        dims: { h, tWeb, b1, t1, b2, t2, webHeight }
-      };
-    }
+    hbeamSelect.innerHTML = KS_H_BEAMS.map(
+      (item, idx) => `<option value="${idx}">${item.label} (${item.unitKg} kg/m)</option>`
+    ).join('');
+    hbeamSelect.selectedIndex = 8; // 기본: H-300×150×6.5×9
 
     // ==============================
-    // 2-1. 실시간 SVG 형강 단면도 렌더링
+    // 3. 실시간 SVG 형강 단면도 렌더링
     // ==============================
     function renderCrossSectionSvg() {
       const container = $('svgDiagramContainer');
@@ -601,38 +520,35 @@
       let svg = '';
       if (currentTab === 'bh' || currentTab === 'hbeam') {
         const isBh = currentTab === 'bh';
-        const H = isBh ? (Number($('bhH').value) || 560) : 300;
-        const B1 = isBh ? (Number($('bhB1').value) || 300) : 150;
-        const B2 = isBh ? (Number($('bhB2').value) || 300) : 150;
-        const tw = isBh ? (Number($('bhTw').value) || 9) : 6.5;
-        const tf1 = isBh ? (Number($('bhTf1').value) || 14) : 9;
-        const tf2 = isBh ? (Number($('bhTf2').value) || 14) : 9;
-        const webH = isBh ? Math.max(0, H - tf1 - tf2) : 282;
+        let H, B1, B2, tw, tf1, tf2, webH;
+        let labelH, labelB1, labelB2 = '', labelTw, labelTf1, labelTf2 = '';
 
-        let labelH = `H=${H}`;
-        let labelB1 = `B1=${B1}`;
-        let labelB2 = `B2=${B2}`;
-        let labelTw = `tw=${tw}`;
-        let labelTf1 = `tf1=${tf1}`;
-        let labelTf2 = `tf2=${tf2}`;
-
-        if (!isBh) {
-          const selected = hbeamSelect.options[hbeamSelect.selectedIndex];
-          const txt = selected ? selected.dataset.label : 'H-300×150×6.5×9';
-          const parts = txt.replace('H-', '').split('×');
-          if (parts.length === 4) {
-            labelH = `H=${parts[0]}`;
-            labelB1 = `B=${parts[1]}`;
-            labelB2 = '';
-            labelTw = `tw=${parts[2]}`;
-            labelTf1 = `tf=${parts[3]}`;
-            labelTf2 = '';
-          }
-          sub.textContent = txt;
-        } else {
+        if (isBh) {
+          H = getNum('bhH') || 560;
+          B1 = getNum('bhB1') || 300;
+          B2 = getNum('bhB2') || 300;
+          tw = getNum('bhTw') || 9;
+          tf1 = getNum('bhTf1') || 14;
+          tf2 = getNum('bhTf2') || 14;
+          webH = Math.max(0, H - tf1 - tf2);
+          labelH = `H=${H}`;
+          labelB1 = `B1=${B1}`;
+          labelB2 = `B2=${B2}`;
+          labelTw = `tw=${tw}`;
+          labelTf1 = `tf1=${tf1}`;
+          labelTf2 = `tf2=${tf2}`;
           sub.textContent = `BH-${H}×${B1}/${B2} (웹${webH})`;
+        } else {
+          const spec = KS_H_BEAMS[hbeamSelect.selectedIndex] || KS_H_BEAMS[8];
+          H = spec.H; B1 = spec.B; B2 = spec.B; tw = spec.tw; tf1 = spec.tf; tf2 = spec.tf;
+          labelH = `H=${H}`;
+          labelB1 = `B=${B1}`;
+          labelTw = `tw=${tw}`;
+          labelTf1 = `tf=${tf1}`;
+          sub.textContent = spec.label;
         }
 
+        // H 문자가 잘리지 않도록 viewBox="0 0 280 150", 중심 cx=148, 왼쪽 라벨 x=52 확보
         const topW = 110;
         const botW = isBh ? Math.max(55, Math.min(130, Math.round(topW * (B2 / Math.max(B1, 1))))) : 110;
         const cx = 148;
@@ -644,32 +560,24 @@
 
         svg = `
           <svg viewBox="0 0 280 150" class="w-full max-w-[300px] h-auto">
-            <!-- Top Flange -->
-            <rect x="${cx - topW/2}" y="${topY}" width="${topW}" height="${tfPx}" fill="${fill}" stroke="${stroke}" stroke-width="1.8" rx="1"/>
-            <!-- Web -->
-            <rect x="${cx - twPx/2}" y="${topY + tfPx}" width="${twPx}" height="${hPx - tfPx*2}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
-            <!-- Bottom Flange -->
-            <rect x="${cx - botW/2}" y="${botY - tfPx}" width="${botW}" height="${tfPx}" fill="${fill}" stroke="${stroke}" stroke-width="1.8" rx="1"/>
-            <!-- Height Dim Line -->
+            <rect x="${cx - topW / 2}" y="${topY}" width="${topW}" height="${tfPx}" fill="${fill}" stroke="${stroke}" stroke-width="1.8" rx="1"/>
+            <rect x="${cx - twPx / 2}" y="${topY + tfPx}" width="${twPx}" height="${hPx - tfPx * 2}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+            <rect x="${cx - botW / 2}" y="${botY - tfPx}" width="${botW}" height="${tfPx}" fill="${fill}" stroke="${stroke}" stroke-width="1.8" rx="1"/>
             <line x1="60" y1="${topY}" x2="60" y2="${botY}" stroke="${accent}" stroke-width="1.2"/>
             <line x1="55" y1="${topY}" x2="65" y2="${topY}" stroke="${accent}" stroke-width="1.2"/>
             <line x1="55" y1="${botY}" x2="65" y2="${botY}" stroke="${accent}" stroke-width="1.2"/>
-            <text x="52" y="${topY + hPx/2 + 4}" fill="${accent}" font-size="11" font-weight="700" text-anchor="end">${labelH}</text>
-            <!-- Top Width -->
+            <text x="52" y="${topY + hPx / 2 + 4}" fill="${accent}" font-size="11" font-weight="700" text-anchor="end">${labelH}</text>
             <text x="${cx}" y="16" fill="${dimColor}" font-size="11" font-weight="600" text-anchor="middle">${labelB1}</text>
-            <!-- Bottom Width -->
             ${labelB2 ? `<text x="${cx}" y="138" fill="${dimColor}" font-size="11" font-weight="600" text-anchor="middle">${labelB2}</text>` : ''}
-            <!-- Thickness Labels -->
-            <text x="${cx + topW/2 + 8}" y="${topY + 10}" fill="${dimColor}" font-size="10">${labelTf1}</text>
-            <text x="${cx + twPx/2 + 8}" y="${topY + hPx/2 + 3}" fill="${dimColor}" font-size="10">${labelTw}</text>
-            ${labelTf2 ? `<text x="${cx + botW/2 + 8}" y="${botY - 3}" fill="${dimColor}" font-size="10">${labelTf2}</text>` : ''}
-          </svg>
-        `;
+            <text x="${cx + topW / 2 + 8}" y="${topY + 10}" fill="${dimColor}" font-size="10">${labelTf1}</text>
+            <text x="${cx + twPx / 2 + 8}" y="${topY + hPx / 2 + 3}" fill="${dimColor}" font-size="10">${labelTw}</text>
+            ${labelTf2 ? `<text x="${cx + botW / 2 + 8}" y="${botY - 3}" fill="${dimColor}" font-size="10">${labelTf2}</text>` : ''}
+          </svg>`;
       } else if (currentTab === 'cbeam') {
-        const H = Number($('cH').value) || 100;
-        const A = Number($('cA').value) || 50;
-        const C = Number($('cC').value) || 20;
-        const t = Number($('cT').value) || 2.3;
+        const H = getNum('cH') || 100;
+        const A = getNum('cA') || 50;
+        const C = Number.isFinite(getNum('cC')) ? getNum('cC') : 20;
+        const t = getNum('cT') || 2.3;
         sub.textContent = `C-${H}×${A}×${C}×${t}`;
         svg = `
           <svg viewBox="0 0 260 150" class="w-full max-w-[260px] h-auto">
@@ -679,12 +587,11 @@
             <text x="124" y="18" fill="${dimColor}" font-size="11" font-weight="600" text-anchor="middle">A=${A}</text>
             <text x="166" y="42" fill="${dimColor}" font-size="10">C=${C}</text>
             <text x="106" y="79" fill="${dimColor}" font-size="10">t=${t}</text>
-          </svg>
-        `;
+          </svg>`;
       } else if (currentTab === 'angle') {
-        const A = Number($('angA').value) || 50;
-        const B = Number($('angB').value) || 50;
-        const t = Number($('angT').value) || 6;
+        const A = getNum('angA') || 50;
+        const B = getNum('angB') || 50;
+        const t = getNum('angT') || 6;
         sub.textContent = `L-${A}×${B}×${t}`;
         svg = `
           <svg viewBox="0 0 260 150" class="w-full max-w-[260px] h-auto">
@@ -692,220 +599,199 @@
             <text x="82" y="78" fill="${accent}" font-size="11" font-weight="700" text-anchor="end">A=${A}</text>
             <text x="135" y="138" fill="${accent}" font-size="11" font-weight="700" text-anchor="middle">B=${B}</text>
             <text x="116" y="65" fill="${dimColor}" font-size="10">t=${t}</text>
-          </svg>
-        `;
+          </svg>`;
       } else if (currentTab === 'deck') {
-        const unit = Number($('deckUnit').value) || 10.8;
-        const w = Number($('deckW').value) || 0.6;
+        const unit = getNum('deckUnit') || 10.8;
+        const w = getNum('deckW') || 0.6;
         sub.textContent = `DECK ${unit} kg/m²`;
         svg = `
           <svg viewBox="0 0 260 130" class="w-full max-w-[260px] h-auto">
             <polyline points="20,90 45,90 58,42 98,42 111,90 149,90 162,42 202,42 215,90 240,90" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
             <line x1="20" y1="108" x2="240" y2="108" stroke="${accent}" stroke-width="1.2"/>
             <text x="130" y="123" fill="${accent}" font-size="11" font-weight="700" text-anchor="middle">폭 W=${w}m · ${unit} kg/m²</text>
-          </svg>
-        `;
+          </svg>`;
       } else if (currentTab === 'etc') {
         const type = $('etcType').value;
         if (type === 'plate') {
-          const t = Number($('plT').value) || 12;
-          const w = Number($('plW').value) || 300;
+          const t = getNum('plT') || 12;
+          const w = getNum('plW') || 300;
           sub.textContent = `PL-${t}×${w}`;
           svg = `
             <svg viewBox="0 0 260 120" class="w-full max-w-[260px] h-auto">
               <rect x="45" y="45" width="170" height="24" fill="${fill}" stroke="${stroke}" stroke-width="2" rx="2"/>
               <text x="130" y="34" fill="${accent}" font-size="11" font-weight="700" text-anchor="middle">W=${w} mm</text>
               <text x="130" y="88" fill="${dimColor}" font-size="10" text-anchor="middle">두께 t=${t} mm</text>
-            </svg>
-          `;
+            </svg>`;
         } else if (type === 'rod') {
-          const d = Number($('rodD').value) || 25;
+          const d = getNum('rodD') || 25;
           sub.textContent = `RB-Ø${d}`;
           svg = `
             <svg viewBox="0 0 260 130" class="w-full max-w-[260px] h-auto">
               <circle cx="130" cy="65" r="38" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
               <line x1="92" y1="65" x2="168" y2="65" stroke="${accent}" stroke-width="1.2" stroke-dasharray="4 3"/>
               <text x="130" y="60" fill="${accent}" font-size="11" font-weight="700" text-anchor="middle">Ø${d}</text>
-            </svg>
-          `;
+            </svg>`;
         } else {
-          const od = Number($('pipeOD').value) || 114.3;
-          const t = Number($('pipeT').value) || 4.5;
+          const od = getNum('pipeOD') || 114.3;
+          const t = getNum('pipeT') || 4.5;
           sub.textContent = `PIPE-Ø${od}×${t}`;
           svg = `
             <svg viewBox="0 0 260 130" class="w-full max-w-[260px] h-auto">
               <circle cx="130" cy="65" r="40" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
               <circle cx="130" cy="65" r="30" fill="#0f172a" stroke="${stroke}" stroke-width="1.6"/>
               <text x="130" y="18" fill="${accent}" font-size="11" font-weight="700" text-anchor="middle">OD=${od} / t=${t}</text>
-            </svg>
-          `;
+            </svg>`;
         }
       }
 
       container.innerHTML = svg;
     }
 
+    // ==============================
+    // 4. 부재별 중량 계산 (공통 검증 & makeResult 사용)
+    // ==============================
     function calculateCurrent() {
-      const density = Number($('densityInput').value) || 7.85;
+      const density = getNum('densityInput');
       const errorBox = $('errorBox');
       const resultLabel = $('resultLabel');
       const resultWeight = $('resultWeight');
+      const unitEl = $('diagramUnitWeight');
       const addBtn = $('addToListBtn');
 
       let res = null;
 
-      if (currentTab === 'hbeam') {
-        const selected = hbeamSelect.options[hbeamSelect.selectedIndex];
-        const baseUnitKg = Number(selected.value);
-        const len = Number($('hbeamLen').value);
-        const qty = Number($('hbeamQty').value);
-        if (len <= 0 || qty <= 0 || !Number.isFinite(len) || !Number.isFinite(qty)) {
+      if (!isPositiveFinite(density)) {
+        res = { error: '강재 비중은 0보다 큰 숫자로 입력하세요.' };
+      } else if (currentTab === 'hbeam') {
+        const spec = KS_H_BEAMS[hbeamSelect.selectedIndex];
+        const len = getNum('hbeamLen');
+        const qty = getNum('hbeamQty');
+        if (!spec || !isPositiveFinite(len, qty)) {
           res = { error: '길이와 수량은 0보다 큰 숫자로 입력하세요.' };
         } else {
-          const adjUnit = baseUnitKg * (density / 7.85);
-          res = {
+          res = makeResult({
             category: 'H형강',
-            label: selected.dataset.label,
+            label: spec.label,
+            unitWeightKgPerM: spec.unitKg * (density / 7.85),
             lengthM: len,
-            qty,
-            unitWeightKgPerM: adjUnit,
-            totalWeightKg: adjUnit * len * qty
-          };
+            qty
+          });
         }
       } else if (currentTab === 'bh') {
-        res = calcBhWeight({
-          H: $('bhH').value,
-          tw: $('bhTw').value,
-          B1: $('bhB1').value,
-          tf1: $('bhTf1').value,
-          B2: $('bhB2').value,
-          tf2: $('bhTf2').value,
-          lengthM: $('bhLen').value,
-          qty: $('bhQty').value,
-          density
-        });
+        const H = getNum('bhH'), tw = getNum('bhTw');
+        const B1 = getNum('bhB1'), tf1 = getNum('bhTf1');
+        const B2 = getNum('bhB2'), tf2 = getNum('bhTf2');
+        const len = getNum('bhLen'), qty = getNum('bhQty');
+        if (!isPositiveFinite(H, tw, B1, tf1, B2, tf2, len, qty)) {
+          res = { error: '모든 치수와 수량, 비중은 0보다 큰 숫자로 입력하세요.' };
+        } else {
+          const webH = H - tf1 - tf2;
+          if (webH <= 0) {
+            res = { error: '전체 높이(H)는 상·하부 플랜지 두께 합(tf1 + tf2)보다 커야 합니다.' };
+          } else {
+            const areaMm2 = webH * tw + B1 * tf1 + B2 * tf2;
+            res = makeResult({
+              category: '비정형 H빔',
+              label: `BH-${H}×${B1}/${B2} (웹${webH})`,
+              unitWeightKgPerM: areaToUnitKg(areaMm2, density),
+              lengthM: len,
+              qty
+            });
+          }
+        }
       } else if (currentTab === 'cbeam') {
-        const H = Number($('cH').value);
-        const A = Number($('cA').value);
-        const C = Number($('cC').value);
-        const t = Number($('cT').value);
-        const len = Number($('cLen').value);
-        const qty = Number($('cQty').value);
-        if ([H, A, t, len, qty].some((v) => !Number.isFinite(v) || v <= 0) || C < 0) {
-          res = { error: '치수와 수량을 올바르게 입력하세요.' };
+        const H = getNum('cH'), A = getNum('cA'), C = getNum('cC'), t = getNum('cT');
+        const len = getNum('cLen'), qty = getNum('cQty');
+        if (!isPositiveFinite(H, A, t, len, qty) || !Number.isFinite(C) || C < 0) {
+          res = { error: '치수와 수량을 올바르게 입력하세요. (립 C는 0 이상)' };
         } else {
           const devLen = H + 2 * A + 2 * C - 4 * t;
           if (devLen <= 0) {
             res = { error: '두께(t)가 너무 커서 단면 전개 길이가 0 이하입니다.' };
           } else {
-            const areaMm2 = devLen * t;
-            const unitKg = (areaMm2 * density) / 1000;
-            res = {
+            res = makeResult({
               category: 'C형강',
               label: `C-${H}×${A}×${C}×${t}`,
+              unitWeightKgPerM: areaToUnitKg(devLen * t, density),
               lengthM: len,
-              qty,
-              unitWeightKgPerM: unitKg,
-              totalWeightKg: unitKg * len * qty
-            };
+              qty
+            });
           }
         }
       } else if (currentTab === 'angle') {
-        const A = Number($('angA').value);
-        const B = Number($('angB').value);
-        const t = Number($('angT').value);
-        const len = Number($('angLen').value);
-        const qty = Number($('angQty').value);
-        if ([A, B, t, len, qty].some((v) => !Number.isFinite(v) || v <= 0)) {
+        const A = getNum('angA'), B = getNum('angB'), t = getNum('angT');
+        const len = getNum('angLen'), qty = getNum('angQty');
+        if (!isPositiveFinite(A, B, t, len, qty)) {
           res = { error: '모든 값을 0보다 크게 입력하세요.' };
         } else if (A <= t || B <= t) {
           res = { error: '변의 길이(A, B)는 두께(t)보다 커야 합니다.' };
         } else {
-          const areaMm2 = (A + B - t) * t;
-          const unitKg = (areaMm2 * density) / 1000;
-          res = {
+          res = makeResult({
             category: 'ㄱ자 앵글',
             label: `L-${A}×${B}×${t}`,
+            unitWeightKgPerM: areaToUnitKg((A + B - t) * t, density),
             lengthM: len,
-            qty,
-            unitWeightKgPerM: unitKg,
-            totalWeightKg: unitKg * len * qty
-          };
+            qty
+          });
         }
       } else if (currentTab === 'deck') {
-        const unit = Number($('deckUnit').value);
-        const w = Number($('deckW').value);
-        const len = Number($('deckLen').value);
-        const qty = Number($('deckQty').value);
-        if ([unit, w, len, qty].some((v) => !Number.isFinite(v) || v <= 0)) {
+        const unit = getNum('deckUnit'), w = getNum('deckW');
+        const len = getNum('deckLen'), qty = getNum('deckQty');
+        if (!isPositiveFinite(unit, w, len, qty)) {
           res = { error: '모든 값을 0보다 크게 입력하세요.' };
         } else {
-          const total = unit * w * len * qty;
-          res = {
+          res = makeResult({
             category: '데크 플레이트',
             label: `DECK ${unit}kg/m² (${w}×${len}m)`,
-            lengthM: len,
-            qty,
             unitWeightKgPerM: unit * w,
-            totalWeightKg: total
-          };
+            lengthM: len,
+            qty
+          });
         }
       } else if (currentTab === 'etc') {
         const type = $('etcType').value;
-        const len = Number($('etcLen').value);
-        const qty = Number($('etcQty').value);
-        if (len <= 0 || qty <= 0 || !Number.isFinite(len) || !Number.isFinite(qty)) {
-          res = { error: '길이와 수량을 올바르게 입력하세요.' };
+        const len = getNum('etcLen'), qty = getNum('etcQty');
+        if (!isPositiveFinite(len, qty)) {
+          res = { error: '길이와 수량은 0보다 큰 숫자로 입력하세요.' };
         } else if (type === 'plate') {
-          const t = Number($('plT').value);
-          const w = Number($('plW').value);
-          if (t <= 0 || w <= 0) {
+          const t = getNum('plT'), w = getNum('plW');
+          if (!isPositiveFinite(t, w)) {
             res = { error: '두께와 폭을 0보다 크게 입력하세요.' };
           } else {
-            const areaMm2 = t * w;
-            const unitKg = (areaMm2 * density) / 1000;
-            res = {
+            res = makeResult({
               category: '강판',
               label: `PL-${t}×${w}`,
+              unitWeightKgPerM: areaToUnitKg(t * w, density),
               lengthM: len,
-              qty,
-              unitWeightKgPerM: unitKg,
-              totalWeightKg: unitKg * len * qty
-            };
+              qty
+            });
           }
         } else if (type === 'rod') {
-          const d = Number($('rodD').value);
-          if (d <= 0) {
+          const d = getNum('rodD');
+          if (!isPositiveFinite(d)) {
             res = { error: '직경(D)을 0보다 크게 입력하세요.' };
           } else {
-            const areaMm2 = Math.PI * Math.pow(d / 2, 2);
-            const unitKg = (areaMm2 * density) / 1000;
-            res = {
+            res = makeResult({
               category: '환봉',
               label: `RB-Ø${d}`,
+              unitWeightKgPerM: areaToUnitKg(Math.PI * Math.pow(d / 2, 2), density),
               lengthM: len,
-              qty,
-              unitWeightKgPerM: unitKg,
-              totalWeightKg: unitKg * len * qty
-            };
+              qty
+            });
           }
         } else if (type === 'pipe') {
-          const od = Number($('pipeOD').value);
-          const t = Number($('pipeT').value);
-          if (od <= 0 || t <= 0 || od <= 2 * t) {
+          const od = getNum('pipeOD'), t = getNum('pipeT');
+          if (!isPositiveFinite(od, t) || od <= 2 * t) {
             res = { error: '외경(OD)은 두께의 2배(2t)보다 커야 합니다.' };
           } else {
             const id = od - 2 * t;
-            const areaMm2 = (Math.PI * (od * od - id * id)) / 4;
-            const unitKg = (areaMm2 * density) / 1000;
-            res = {
+            res = makeResult({
               category: '파이프',
               label: `PIPE-Ø${od}×${t}`,
+              unitWeightKgPerM: areaToUnitKg((Math.PI * (od * od - id * id)) / 4, density),
               lengthM: len,
-              qty,
-              unitWeightKgPerM: unitKg,
-              totalWeightKg: unitKg * len * qty
-            };
+              qty
+            });
           }
         }
       }
@@ -916,8 +802,7 @@
         errorBox.classList.remove('hidden');
         resultLabel.textContent = '계산 불가';
         resultWeight.textContent = '0.00';
-        const unitEl = $('diagramUnitWeight');
-        if (unitEl) unitEl.textContent = '단위중량: -';
+        unitEl.textContent = '단위중량: -';
         addBtn.disabled = true;
         addBtn.classList.add('opacity-50', 'cursor-not-allowed');
       } else {
@@ -925,8 +810,7 @@
         errorBox.classList.add('hidden');
         resultLabel.textContent = `${res.label} · ${res.lengthM}m × ${res.qty}EA`;
         resultWeight.textContent = res.totalWeightKg.toFixed(2);
-        const unitEl = $('diagramUnitWeight');
-        if (unitEl) unitEl.textContent = `단위중량: ${res.unitWeightKgPerM.toFixed(2)} kg/m`;
+        unitEl.textContent = `단위중량: ${res.unitWeightKgPerM.toFixed(2)} kg/m`;
         addBtn.disabled = false;
         addBtn.classList.remove('opacity-50', 'cursor-not-allowed');
       }
@@ -934,7 +818,7 @@
     }
 
     // ==============================
-    // 3. 탭 전환 & 입력 이벤트
+    // 5. 탭 전환 & 중복 없는 이벤트 바인딩
     // ==============================
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -945,18 +829,18 @@
         document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
         $(`panel-${currentTab}`).classList.remove('hidden');
 
-        if (currentTab === 'drawing') {
-          $('diagramSection').classList.add('hidden');
-          $('resultSection').classList.add('hidden');
-        } else {
-          $('diagramSection').classList.remove('hidden');
-          $('resultSection').classList.remove('hidden');
-          calculateCurrent();
-        }
+        const isDrawing = currentTab === 'drawing';
+        $('diagramSection').classList.toggle('hidden', isDrawing);
+        $('resultSection').classList.toggle('hidden', isDrawing);
+        if (!isDrawing) calculateCurrent();
       });
     });
 
-    // 기타 부재 하위 필드 토글
+    // input 요소는 input 이벤트만, select 요소는 change 이벤트만 등록
+    document.querySelectorAll('input:not(#drawingFile)').forEach((el) => {
+      el.addEventListener('input', calculateCurrent);
+    });
+    hbeamSelect.addEventListener('change', calculateCurrent);
     $('etcType').addEventListener('change', (e) => {
       const val = e.target.value;
       $('etcFieldsPlate').classList.toggle('hidden', val !== 'plate');
@@ -965,22 +849,26 @@
       calculateCurrent();
     });
 
-    // 모든 입력 요소 변경 시 실시간 재계산
-    document.querySelectorAll('input, select').forEach((el) => {
-      if (el.id !== 'drawingFile') {
-        el.addEventListener('input', calculateCurrent);
-        el.addEventListener('change', calculateCurrent);
-      }
-    });
+    // ==============================
+    // 6. 산출 내역 (localStorage 호환 · 복사 · CSV)
+    // ==============================
+    function normalizeItem(raw) {
+      return {
+        category: String(raw?.category ?? '부재'),
+        label: String(raw?.label ?? '-'),
+        lengthM: Number(raw?.lengthM) || 0,
+        qty: Number(raw?.qty) || 0,
+        unitWeightKgPerM: Number(raw?.unitWeightKgPerM ?? raw?.unitWeight) || 0,
+        totalWeightKg: Number(raw?.totalWeightKg ?? raw?.totalWeight) || 0
+      };
+    }
 
-    // ==============================
-    // 4. 물량표 (localStorage 연동)
-    // ==============================
     function loadList() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        itemsList = saved ? JSON.parse(saved) : [];
-      } catch (e) {
+        const parsed = saved ? JSON.parse(saved) : [];
+        itemsList = Array.isArray(parsed) ? parsed.map(normalizeItem) : [];
+      } catch {
         itemsList = [];
       }
       renderList();
@@ -996,10 +884,8 @@
 
     function renderList() {
       const container = $('listContainer');
-      const badge = $('listCountBadge');
-      const totalItemCount = $('totalItemCount');
-      badge.textContent = `${itemsList.length}건`;
-      if (totalItemCount) totalItemCount.textContent = itemsList.length;
+      $('listCountBadge').textContent = `${itemsList.length}건`;
+      $('totalItemCount').textContent = itemsList.length;
 
       if (itemsList.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">추가된 부재가 없습니다. 상단에서 중량을 계산해 추가하세요.</p>`;
@@ -1008,27 +894,23 @@
         return;
       }
 
-      let sum = 0;
       container.innerHTML = itemsList
-        .map((item, idx) => {
-          sum += item.totalWeightKg;
-          return `
-            <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700/80 rounded-xl px-3 py-2.5">
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-white truncate">${item.label}</p>
-                <p class="text-[11px] text-slate-400">${item.category} · ${item.lengthM}m × ${item.qty}EA</p>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-bold text-blue-300">${item.totalWeightKg.toFixed(2)} kg</span>
-                <button type="button" onclick="removeItem(${idx})" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-xs flex items-center justify-center transition" title="삭제">✕</button>
-              </div>
+        .map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700/80 rounded-xl px-3 py-2.5">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white truncate">${item.label}</p>
+              <p class="text-[11px] text-slate-400">${item.category} · ${item.lengthM}m × ${item.qty}EA</p>
             </div>
-          `;
-        })
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-bold text-blue-300">${item.totalWeightKg.toFixed(2)} kg</span>
+              <button type="button" onclick="removeItem(${idx})" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-xs flex items-center justify-center transition" title="삭제">✕</button>
+            </div>
+          </div>`)
         .join('');
 
-      $('totalKg').textContent = sum.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      $('totalTon').textContent = (sum / 1000).toLocaleString('ko-KR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      const totalKg = getTotalWeight();
+      $('totalKg').textContent = totalKg.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      $('totalTon').textContent = (totalKg / 1000).toLocaleString('ko-KR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     }
 
     window.removeItem = function (idx) {
@@ -1040,7 +922,7 @@
 
     $('addToListBtn').addEventListener('click', () => {
       if (!currentCalc) return;
-      itemsList.push({ ...currentCalc, id: Date.now() });
+      itemsList.push({ ...currentCalc });
       saveList();
       renderList();
       showToast('물량표에 추가되었습니다.');
@@ -1054,86 +936,75 @@
       showToast('산출 내역이 초기화되었습니다.');
     });
 
-    // 산출 내역 텍스트 복사 (카톡/메모장 붙여넣기용)
     $('copyListBtn').addEventListener('click', () => {
       if (itemsList.length === 0) {
         showToast('복사할 산출 내역이 없습니다.');
         return;
       }
-      const density = Number($('densityInput').value) || 7.85;
-      const totalKg = itemsList.reduce((sum, item) => sum + (Number(item.totalWeightKg) || 0), 0);
+      const density = getNum('densityInput') || 7.85;
+      const totalKg = getTotalWeight();
       const lines = [
         '[철골 중량 산출 내역]',
         `강재 비중: ${density.toFixed(2)} g/cm³`,
         '----------------------',
-        ...itemsList.map((item, i) => `${i + 1}. ${item.label} (${item.category} · ${item.lengthM}m × ${item.qty}EA) : ${(Number(item.totalWeightKg) || 0).toFixed(2)} kg`),
+        ...itemsList.map((item, i) => `${i + 1}. ${item.label} (${item.category} · ${item.lengthM}m × ${item.qty}EA) : ${item.totalWeightKg.toFixed(2)} kg`),
         '----------------------',
         `총 합계: ${totalKg.toFixed(2)} kg (${(totalKg / 1000).toFixed(3)} ton)`
       ];
       copyText(lines.join('\n'), '산출 내역이 복사되었습니다.');
     });
 
-    // CSV 다운로드
-    $('downloadCsvBtn').addEventListener('click', () => {
+    // 통합 CSV 다운로드 (BOM · 이스케이프 · 합계 행 · 모바일/샌드박스 예외 처리)
+    function downloadCsv() {
       if (itemsList.length === 0) {
         showToast('다운로드할 물량 데이터가 없습니다.');
         return;
       }
       const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
       const header = ['구분', '규격/라벨', '길이(m)', '수량(EA)', '단위중량(kg/m)', '총중량(kg)'];
-      let totalKg = 0;
-      const rows = itemsList.map((item) => {
-        const w = Number(item.totalWeightKg) || 0;
-        totalKg += w;
-        return [
-          escapeCsv(item.category),
-          escapeCsv(item.label),
-          Number(item.lengthM) || 0,
-          Number(item.qty) || 0,
-          (Number(item.unitWeightKgPerM) || 0).toFixed(3),
-          w.toFixed(2)
-        ].join(',');
-      });
-      // 맨 아래 총 합계 행 추가
+      const totalKg = getTotalWeight();
+      const rows = itemsList.map((item) => [
+        escapeCsv(item.category),
+        escapeCsv(item.label),
+        item.lengthM,
+        item.qty,
+        item.unitWeightKgPerM.toFixed(3),
+        item.totalWeightKg.toFixed(2)
+      ].join(','));
       const totalRow = [
         escapeCsv('합계'),
         escapeCsv(`총 ${itemsList.length}건 (${(totalKg / 1000).toFixed(3)} ton)`),
-        '',
-        '',
-        '',
+        '', '', '',
         totalKg.toFixed(2)
       ].join(',');
 
       const csv = '\uFEFF' + [header.join(','), ...rows, totalRow].join('\r\n');
       const filename = `steel_weight_${new Date().toISOString().slice(0, 10)}.csv`;
-      try {
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
+      const triggerDownload = (href, onDone) => {
         const a = document.createElement('a');
-        a.href = url;
+        a.href = href;
         a.setAttribute('download', filename);
         a.style.display = 'none';
         document.body.appendChild(a);
         a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
         document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast('CSV 파일이 다운로드되었습니다.');
-      } catch (err) {
-        // Blob 다운로드 실패 시 data URI fallback
-        const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
-        a.setAttribute('download', filename);
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        showToast('CSV 파일이 다운로드되었습니다.');
+        if (onDone) onDone();
+      };
+
+      try {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, () => setTimeout(() => URL.revokeObjectURL(url), 1000));
+      } catch {
+        triggerDownload('data:text/csv;charset=utf-8,' + encodeURIComponent(csv));
       }
-    });
+      showToast('CSV 파일이 다운로드되었습니다.');
+    }
+    $('downloadCsvBtn').addEventListener('click', downloadCsv);
 
     // ==============================
-    // 5. 도면 업로드 미리보기
+    // 7. 도면 업로드 미리보기 (메모리 누수 방지)
     // ==============================
-    let currentDrawingUrl = null;
     function revokeDrawingUrl() {
       if (currentDrawingUrl) {
         URL.revokeObjectURL(currentDrawingUrl);
@@ -1175,20 +1046,15 @@
     });
 
     // ==============================
-    // 6. 제작자 이메일 주소 복사
+    // 8. 제작자 이메일 복사 & PWA Service Worker
     // ==============================
     $('copyEmailBtn').addEventListener('click', () => {
-      copyText('hjaeyoung0308@gmail.com', '이메일 주소가 복사되었습니다.');
+      copyText(AUTHOR_EMAIL, '이메일 주소가 복사되었습니다.');
     });
 
-    // ==============================
-    // 7. Service Worker 등록 (PWA)
-    // ==============================
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
-          // Local preview or missing sw.js ignore safely
-        });
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
