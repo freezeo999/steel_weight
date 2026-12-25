@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="철골중량">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <title>철골 중량 산출기</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- PDF.js CDN (텍스트 기반 PDF 파싱용) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Google Fonts (Inter / Noto Sans KR) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 숫자 입력 스핀 버튼 제거 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* 토스트 애니메이션 */
+        @keyframes toastPop {
+            0% { opacity: 0; transform: translate(-50%, 14px); }
+            12% { opacity: 1; transform: translate(-50%, 0); }
+            88% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, 10px); }
+        }
+        .toast-animate {
+            animation: toastPop 2.6s ease-in-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-36 antialiased">
+
+    <!-- 상단 고정 헤더 -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
+                    <i class="fa-solid fa-cubes-stacked text-white text-sm"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base font-extrabold tracking-tight text-white truncate">철골 중량 산출기</h1>
+                    <p class="text-[11px] text-slate-400">Steel Weight Calculator</p>
+                </div>
+            </div>
+            <!-- 강재 비중 설정 입력 -->
+            <label class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 shrink-0">
+                <span class="whitespace-nowrap">비중</span>
+                <input id="density-input" type="number" step="0.01" min="0.1" value="7.85"
+                    class="w-14 bg-slate-900 border border-slate-600 rounded-lg px-1.5 py-1 text-right text-xs font-bold text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </label>
+        </div>
+
+        <!-- 상단 7개 탭 메뉴 (flex-wrap으로 모바일에서도 스크롤 없이 한눈에 2줄 배치) -->
+        <nav class="bg-slate-900 border-t border-slate-800/80 px-2.5 py-2">
+            <div id="tab-bar" class="max-w-2xl mx-auto flex flex-wrap gap-1.5 justify-center"></div>
+        </nav>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="max-w-2xl mx-auto px-3 py-4 space-y-4">
+
+        <!-- 실시간 SVG 단면 미리보기 카드 (도면 업로드 탭에서는 숨김) -->
+        <section id="preview-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-compass-drafting text-blue-400"></i>
+                    <span>실시간 단면 미리보기</span>
+                </h2>
+                <span id="preview-unit-badge" class="text-[11px] font-bold text-blue-300 bg-blue-950/80 border border-blue-500/40 px-2.5 py-0.5 rounded-full">
+                    단위중량: 0.00 kg/m
+                </span>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl flex items-center justify-center h-40 overflow-hidden">
+                <svg id="section-svg" viewBox="0 0 260 160" class="w-full h-full"></svg>
+            </div>
+        </section>
+
+        <!-- 부재별 입력 & 도면 업로드 카드 -->
+        <section id="input-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+
+            <!-- 1. H형강 -->
+            <div id="panel-hbeam" class="tab-panel space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>H형강 (주요 KS 규격 14종)
+                </h3>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">규격 선택</label>
+                    <select id="hbeam-spec" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">길이 (m)</label>
+                        <input id="hbeam-length" type="number" step="0.01" min="0" value="6" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">수량 (EA)</label>
+                        <input id="hbeam-qty" type="number" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 비정형 H빔 (BH) -->
+            <div id="panel-bh" class="tab-panel hidden space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>비정형 H빔 (BH 직접 입력)
+                </h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">웹 높이 H (mm)</label>
+                        <input id="bh-h" type="number" min="1" value="400" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">웹 두께 tw (mm)</label>
+                        <input id="bh-tw" type="number" step="0.1" min="0.1" value="9" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">상부 플랜지 폭 B1 (mm)</label>
+                        <input id="bh-b1" type="number" min="1" value="200" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">상부 플랜지 두께 tf1 (mm)</label>
+                        <input id="bh-tf1" type="number" step="0.1" min="0.1" value="14" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">하부 플랜지 폭 B2 (mm)</label>
+                        <input id="bh-b2" type="number" min="1" value="250" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">하부 플랜지 두께 tf2 (mm)</label>
+                        <input id="bh-tf2" type="number" step="0.1" min="0.1" value="16" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">길이 (m)</label>
+                        <input id="bh-length" type="number" step="0.01" min="0" value="6" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">수량 (EA)</label>
+                        <input id="bh-qty" type="number" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. C형강 (찬넬 / 립찬넬) -->
+            <div id="panel-channel" class="tab-panel hidden space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>C형강 (찬넬 / 립찬넬)
+                </h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="ch-mode-ks" class="py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition">규격 선택</button>
+                    <button type="button" id="ch-mode-custom" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition">직접 입력</button>
+                </div>
+                <div id="ch-ks-box">
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">C형강 규격</label>
+                    <select id="channel-spec" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                </div>
+                <div id="ch-custom-box" class="hidden grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">높이 H (mm)</label>
+                        <input id="ch-h" type="number" value="100" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">폭 B (mm)</label>
+                        <input id="ch-b" type="number" value="50" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">립 C (mm)</label>
+                        <input id="ch-c" type="number" value="20" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">두께 t (mm)</label>
+                        <input id="ch-t" type="number" step="0.1" value="2.3" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">길이 (m)</label>
+                        <input id="channel-length" type="number" step="0.01" min="0" value="6" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">수량 (EA)</label>
+                        <input id="channel-qty" type="number" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. ㄱ자 앵글 -->
+            <div id="panel-angle" class="tab-panel hidden space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>ㄱ자 앵글 (등변 / 부등변 KS 규격)
+                </h3>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">규격 선택</label>
+                    <select id="angle-spec" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">길이 (m)</label>
+                        <input id="angle-length" type="number" step="0.01" min="0" value="6" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">수량 (EA)</label>
+                        <input id="angle-qty" type="number" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. 데크 플레이트 -->
+            <div id="panel-deck" class="tab-panel hidden space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>데크 플레이트 (Deck Plate)
+                </h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="deck-mode-dim" class="py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition">골데크 (치수 산출)</button>
+                    <button type="button" id="deck-mode-direct" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition">단위중량 직접 입력</button>
+                </div>
+                <div id="deck-dim-box" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">유효폭 (mm)</label>
+                        <input id="deck-width" type="number" value="600" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">골 깊이 (mm)</label>
+                        <input id="deck-depth" type="number" value="50" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">강판 두께 (mm)</label>
+                        <select id="deck-thickness" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                            <option value="0.8">0.8t</option>
+                            <option value="1.0">1.0t</option>
+                            <option value="1.2" selected>1.2t</option>
+                            <option value="1.4">1.4t</option>
+                            <option value="1.6">1.6t</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">골비율 계수</label>
+                        <input id="deck-factor" type="number" step="0.01" value="1.25" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                </div>
+                <div id="deck-direct-box" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">단위중량 (kg/m²)</label>
+                    <input id="deck-unit-direct" type="number" step="0.01" value="11.78" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+                </div>
+                <div class="pt-2 border-t border-slate-800 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="deck-basis-area" class="py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white transition">시공 면적 (m²)</button>
+                        <button type="button" id="deck-basis-len" class="py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 transition">길이 × 수량</button>
+                    </div>
+                    <div id="deck-area-box">
+                        <input id="deck-area" type="number" step="0.1" value="100" placeholder="시공 면적 (m²)"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+                    </div>
+                    <div id="deck-len-box" class="hidden grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-400 mb-1">길이 (m)</label>
+                            <input id="deck-length" type="number" step="0.01" value="6" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-400 mb-1">수량 (본)</label>
+                            <input id="deck-qty" type="number" min="1" value="10" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. 기타 부재 -->
+            <div id="panel-etc" class="tab-panel hidden space-y-3">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>기타 부재 (철판 / 환봉 / 각파이프 / 원형파이프)
+                </h3>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">부재 종류</label>
+                    <select id="etc-type" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+                        <option value="plate">철판 (두께 × 폭 × 길이)</option>
+                        <option value="roundbar">환봉 (지름 × 길이)</option>
+                        <option value="sqpipe">각파이프 (가로 × 세로 × 두께 × 길이)</option>
+                        <option value="pipe">원형파이프 (외경 × 두께 × 길이)</option>
+                    </select>
+                </div>
+                <div id="etc-dynamic-fields" class="grid grid-cols-2 gap-3"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">길이 (m)</label>
+                        <input id="etc-length" type="number" step="0.01" min="0" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">수량 (EA)</label>
+                        <input id="etc-qty" type="number" min="1" value="1" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. 도면 업로드 (DXF / pdf.js 텍스트 추출 & DWG/스캔 PDF 경고) -->
+            <div id="panel-drawing" class="tab-panel hidden space-y-4">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-emerald-500 rounded-full"></span>도면 업로드 (DXF / PDF 규격 자동 추출)
+                </h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    브라우저 안에서 직접 분석합니다(서버 전송 없음). 텍스트 정보가 포함된 <b class="text-slate-200">.dxf</b> 또는 <b class="text-slate-200">.pdf</b> 파일에서
+                    <code class="bg-slate-800 px-1 rounded text-emerald-300">H-</code>,
+                    <code class="bg-slate-800 px-1 rounded text-emerald-300">BH-</code>,
+                    <code class="bg-slate-800 px-1 rounded text-emerald-300">C-</code>,
+                    <code class="bg-slate-800 px-1 rounded text-emerald-300">L-</code>,
+                    <code class="bg-slate-800 px-1 rounded text-emerald-300">PL-</code>,
+                    <code class="bg-slate-800 px-1 rounded text-emerald-300">□-</code> 규격과 길이를 추출합니다.
+                </p>
+
+                <label for="drawing-file-input"
+                    class="flex flex-col items-center justify-center border-2 border-dashed border-emerald-500/60 bg-emerald-950/30 hover:bg-emerald-950/50 rounded-2xl p-6 cursor-pointer transition text-center">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-emerald-400 mb-2"></i>
+                    <span class="text-sm font-bold text-emerald-200">도면 파일 선택하기</span>
+                    <span class="text-[11px] text-slate-400 mt-1">지원: .dxf, .pdf</span>
+                    <input id="drawing-file-input" type="file" accept=".dxf,.pdf,.dwg" class="hidden">
+                </label>
+
+                <!-- 경고 배너 -->
+                <div id="drawing-warning-banner" class="hidden rounded-xl border p-3.5 text-xs leading-relaxed">
+                    <div class="flex items-start gap-2.5">
+                        <i id="drawing-warning-icon" class="fa-solid fa-triangle-exclamation mt-0.5 text-base shrink-0"></i>
+                        <div>
+                            <p id="drawing-warning-title" class="font-extrabold mb-0.5"></p>
+                            <p id="drawing-warning-msg"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 분석 진행 표시 -->
+                <div id="drawing-status" class="hidden text-xs font-semibold text-slate-300 bg-slate-800 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+                    <i class="fa-solid fa-spinner fa-spin text-emerald-400"></i>
+                    <span id="drawing-status-text">도면을 분석하고 있습니다...</span>
+                </div>
+
+                <!-- 추출 결과 목록 -->
+                <div id="drawing-results-wrapper" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-200">추출된 규격 (<span id="drawing-count">0</span>건)</span>
+                        <button type="button" id="toggle-all-drawing" class="text-[11px] font-bold text-blue-400 hover:underline">전체 선택/해제</button>
+                    </div>
+                    <div id="drawing-results-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+                    <button type="button" id="add-selected-drawing"
+                        class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-md transition active:scale-95">
+                        <i class="fa-solid fa-check-double mr-1.5"></i>선택 항목 물량표에 일괄 추가
+                    </button>
+                </div>
+            </div>
+
+            <!-- 현재 계산 결과 및 물량표 추가 버튼 (도면 업로드 탭에서는 숨김) -->
+            <div id="calc-action-box" class="pt-4 border-t border-slate-800 space-y-3">
+                <div class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] text-slate-400 font-medium">현재 산출 중량</p>
+                        <p id="current-spec-label" class="text-xs text-blue-300 font-bold truncate">-</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span id="current-weight-kg" class="text-xl font-extrabold text-white">0.00</span>
+                        <span class="text-xs font-semibold text-slate-400 ml-0.5">kg</span>
+                    </div>
+                </div>
+                <button type="button" id="add-current-btn"
+                    class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-extrabold shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>물량표에 추가하기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 산출 내역 (물량표) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">
+            <div class="flex flex-nowrap items-center justify-between gap-2">
+                <h2 class="flex items-center gap-1.5 min-w-0 text-sm font-bold text-white whitespace-nowrap">
+                    <i class="fa-solid fa-clipboard-list text-blue-400 shrink-0"></i>
+                    <span class="whitespace-nowrap shrink-0">산출 내역</span>
+                    <span id="list-count-badge" class="shrink-0 whitespace-nowrap text-xs font-bold bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span>
+                </h2>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="copy-bom-btn"
+                        class="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-blue-300 bg-blue-950/70 hover:bg-blue-900/70 border border-blue-500/40 transition active:scale-95">
+                        <i class="fa-regular fa-copy shrink-0"></i>복사
+                    </button>
+                    <button type="button" id="clear-bom-btn"
+                        class="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-300 bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/40 transition active:scale-95">
+                        <i class="fa-regular fa-trash-can shrink-0"></i>초기화
+                    </button>
+                </div>
+            </div>
+            <div id="items-list" class="space-y-2"></div>
+        </section>
+
+        <!-- 전체 총 중량 합계 카드 (본문 <main> 내부 배치) -->
+        <section class="bg-gradient-to-r from-slate-900 to-blue-950/80 border border-blue-500/40 rounded-2xl px-5 py-4 flex items-center justify-between shadow-md">
+            <div>
+                <p class="text-xs text-slate-300 font-semibold">전체 총 중량 합계</p>
+                <p class="text-xs text-blue-300 font-bold mt-0.5"><span id="total-item-count">0</span>개 항목 누적</p>
+            </div>
+            <div class="text-right">
+                <div class="leading-none">
+                    <span id="total-weight-kg" class="text-2xl font-extrabold text-white">0.00</span>
+                    <span class="text-xs font-bold text-slate-300 ml-0.5">kg</span>
+                </div>
+                <p class="text-sm font-bold text-emerald-400 mt-1">
+                    <span id="total-weight-ton">0.000</span> ton
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- 하단 고정 제작자 배지 (앱 제작 허재영 + 주소 복사 버튼) -->
+    <footer class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur border-t border-slate-800 shadow-2xl">
+        <div class="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+            <a href="mailto:hjaeyoung0308@gmail.com"
+                class="flex-1 min-w-0 bg-gradient-to-r from-slate-800 to-slate-900 border border-blue-400/50 rounded-xl px-3 py-2 flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1 sm:gap-2 active:scale-95 transition">
+                <div class="flex items-center gap-2 whitespace-nowrap">
+                    <span class="w-6 h-6 rounded-full bg-blue-500/20 border border-blue-400/50 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-star text-blue-300 text-[10px]"></i>
+                    </span>
+                    <span class="leading-none whitespace-nowrap">
+                        <span class="text-blue-300 text-sm font-extrabold tracking-wide whitespace-nowrap">Produced by</span>
+                        <span class="text-sm font-extrabold tracking-wide ml-1.5 text-emerald-400 whitespace-nowrap">허재영</span>
+                    </span>
+                </div>
+                <span class="inline-flex items-center gap-1 text-[11px] text-slate-200 bg-slate-700/60 border border-slate-600/60 px-2.5 py-0.5 rounded-lg whitespace-nowrap">
+                    <i class="fa-regular fa-envelope text-blue-300 text-[10px] shrink-0"></i>
+                    <span class="whitespace-nowrap">hjaeyoung0308@gmail.com</span>
+                </span>
+            </a>
+            <button type="button" id="copy-email-btn"
+                class="shrink-0 flex flex-col items-center justify-center text-[11px] font-bold text-slate-100 bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-xl transition active:scale-95 whitespace-nowrap">
+                <i class="fa-regular fa-copy text-xs mb-0.5"></i>
+                <span class="whitespace-nowrap">주소 복사</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- 토스트 메시지 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // PDF.js 워커 설정
+            if (window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+
+            const STORAGE_KEY = 'steel_bom_v1';
+            const EMAIL_ADDR = 'hjaeyoung0308@gmail.com';
+
+            const TABS = [
+                { id: 'hbeam', label: 'H형강' },
+                { id: 'bh', label: '비정형 H빔' },
+                { id: 'channel', label: 'C형강' },
+                { id: 'angle', label: 'ㄱ자 앵글' },
+                { id: 'deck', label: '데크 플레이트' },
+                { id: 'etc', label: '기타 부재' },
+                { id: 'drawing', label: '도면 업로드', isUpload: true }
+            ];
+
+            // 주요 KS H형강 14종
+            const HBEAM_SPECS = [
+                { name: 'H-100×100×6×8', h: 100, b: 100, t1: 6, t2: 8, w: 17.2 },
+                { name: 'H-150×150×7×10', h: 150, b: 150, t1: 7, t2: 10, w: 31.5 },
+                { name: 'H-200×100×5.5×8', h: 200, b: 100, t1: 5.5, t2: 8, w: 21.3 },
+                { name: 'H-200×200×8×12', h: 200, b: 200, t1: 8, t2: 12, w: 49.9 },
+                { name: 'H-250×125×6×9', h: 250, b: 125, t1: 6, t2: 9, w: 29.6 },
+                { name: 'H-250×250×9×14', h: 250, b: 250, t1: 9, t2: 14, w: 72.4 },
+                { name: 'H-300×150×6.5×9', h: 300, b: 150, t1: 6.5, t2: 9, w: 36.7 },
+                { name: 'H-300×300×10×15', h: 300, b: 300, t1: 10, t2: 15, w: 94.0 },
+                { name: 'H-350×175×7×11', h: 350, b: 175, t1: 7, t2: 11, w: 49.6 },
+                { name: 'H-350×350×12×19', h: 350, b: 350, t1: 12, t2: 19, w: 137.0 },
+                { name: 'H-400×200×8×13', h: 400, b: 200, t1: 8, t2: 13, w: 66.0 },
+                { name: 'H-400×400×13×21', h: 400, b: 400, t1: 13, t2: 21, w: 172.0 },
+                { name: 'H-500×200×10×16', h: 500, b: 200, t1: 10, t2: 16, w: 89.6 },
+                { name: 'H-600×200×11×17', h: 600, b: 200, t1: 11, t2: 17, w: 106.0 }
+            ];
+
+            // C형강 (찬넬 / 립찬넬)
+            const CHANNEL_SPECS = [
+                { name: '[-75×40×5×7', h: 75, b: 40, c: 0, t: 5, w: 6.92 },
+                { name: '[-100×50×5×7.5', h: 100, b: 50, c: 0, t: 5, w: 9.36 },
+                { name: '[-125×65×6×8', h: 125, b: 65, c: 0, t: 6, w: 13.4 },
+                { name: '[-150×75×6.5×10', h: 150, b: 75, c: 0, t: 6.5, w: 18.6 },
+                { name: '[-200×80×7.5×11', h: 200, b: 80, c: 0, t: 7.5, w: 24.6 },
+                { name: 'C-100×50×20×2.3', h: 100, b: 50, c: 20, t: 2.3, w: 4.06 },
+                { name: 'C-125×50×20×2.3', h: 125, b: 50, c: 20, t: 2.3, w: 4.51 },
+                { name: 'C-150×50×20×3.2', h: 150, b: 50, c: 20, t: 3.2, w: 6.76 }
+            ];
+
+            // ㄱ자 앵글 (등변 / 부등변)
+            const ANGLE_SPECS = [
+                { name: 'L-40×40×5', a: 40, b: 40, t: 5, w: 2.95 },
+                { name: 'L-50×50×6', a: 50, b: 50, t: 6, w: 4.43 },
+                { name: 'L-65×65×6', a: 65, b: 65, t: 6, w: 5.91 },
+                { name: 'L-75×75×9', a: 75, b: 75, t: 9, w: 9.96 },
+                { name: 'L-90×90×10', a: 90, b: 90, t: 10, w: 13.3 },
+                { name: 'L-100×100×10', a: 100, b: 100, t: 10, w: 14.9 },
+                { name: 'L-100×75×7', a: 100, b: 75, t: 7, w: 9.32 },
+                { name: 'L-125×75×10', a: 125, b: 75, t: 10, w: 14.9 },
+                { name: 'L-150×90×12', a: 150, b: 90, t: 12, w: 21.5 }
+            ];
+
+            const state = {
+                activeTab: 'hbeam',
+                channelMode: 'ks',
+                deckMode: 'dim',
+                deckBasis: 'area',
+                currentCalc: { label: '', detail: '', unitLabel: '', weightKg: 0 },
+                bom: [],
+                drawingItems: []
+            };
+
+            const $ = (id) => document.getElementById(id);
+            const num = (id, def = 0) => {
+                const el = $(id);
+                const v = el ? parseFloat(el.value) : NaN;
+                return Number.isFinite(v) && v >= 0 ? v : def;
+            };
+            const getDensity = () => {
+                const d = parseFloat($('density-input').value);
+                return Number.isFinite(d) && d > 0 ? d : 7.85;
+            };
+            const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (s) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+
+            function showToast(msg) {
+                const box = $('toast-container');
+                box.innerHTML = `<div class="toast-animate bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl border border-slate-600 whitespace-nowrap max-w-[92vw] truncate">${escapeHtml(msg)}</div>`;
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => { box.innerHTML = ''; }, 2700);
+            }
+
+            function copyText(text, successMsg) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text)
+                        .then(() => showToast(successMsg))
+                        .catch(() => fallbackCopy(text, successMsg));
+                } else {
+                    fallbackCopy(text, successMsg);
+                }
+            }
+
+            function fallbackCopy(text, successMsg) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(successMsg);
+                } catch {
+                    showToast('복사에 실패했습니다. 직접 입력해 주세요.');
+                }
+                document.body.removeChild(ta);
+            }
+
+            // localStorage
+            function loadBom() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    state.bom = raw ? JSON.parse(raw) : [];
+                    if (!Array.isArray(state.bom)) state.bom = [];
+                } catch {
+                    state.bom = [];
+                }
+            }
+
+            function saveBom() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.bom));
+                } catch {
+                    // 저장 공간 제한 무시
+                }
+            }
+
+            // 탭 렌더링
+            function renderTabs() {
+                $('tab-bar').innerHTML = TABS.map((t) => {
+                    const active = state.activeTab === t.id;
+                    let cls;
+                    if (t.isUpload) {
+                        cls = active
+                            ? 'bg-emerald-600 text-white border border-emerald-400 shadow'
+                            : 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900/60';
+                    } else {
+                        cls = active
+                            ? 'bg-blue-600 text-white shadow'
+                            : 'bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+                    }
+                    const icon = t.isUpload ? '<i class="fa-solid fa-file-arrow-up mr-1"></i>' : '';
+                    return `<button type="button" data-tab="${t.id}" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${cls}">${icon}${t.label}</button>`;
+                }).join('');
+            }
+
+            function switchTab(tabId) {
+                state.activeTab = tabId;
+                renderTabs();
+                document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+                $(`panel-${tabId}`).classList.remove('hidden');
+
+                const isDrawing = tabId === 'drawing';
+                $('preview-card').classList.toggle('hidden', isDrawing);
+                $('calc-action-box').classList.toggle('hidden', isDrawing);
+                if (!isDrawing) calculateCurrent();
+            }
+
+            // 규격 옵션 초기화
+            function initSpecs() {
+                $('hbeam-spec').innerHTML = HBEAM_SPECS.map((s, i) => `<option value="${i}">${s.name} (${s.w} kg/m)</option>`).join('');
+                $('channel-spec').innerHTML = CHANNEL_SPECS.map((s, i) => `<option value="${i}">${s.name} (${s.w} kg/m)</option>`).join('');
+                $('angle-spec').innerHTML = ANGLE_SPECS.map((s, i) => `<option value="${i}">${s.name} (${s.w} kg/m)</option>`).join('');
+            }
+
+            function updateEtcFields() {
+                const type = $('etc-type').value;
+                const box = $('etc-dynamic-fields');
+                if (type === 'plate') {
+                    box.innerHTML = `
+                        <div><label class="block text-xs font-semibold text-slate-400 mb-1">두께 t (mm)</label>
+                        <input id="etc-p-t" type="number" step="0.1" value="12" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>
+                        <div><label class="block text-xs font-semibold text-slate-400 mb-1">폭 B (mm)</label>
+                        <input id="etc-p-b" type="number" value="300" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>`;
+                } else if (type === 'roundbar') {
+                    box.innerHTML = `
+                        <div class="col-span-2"><label class="block text-xs font-semibold text-slate-400 mb-1">지름 Ø (mm)</label>
+                        <input id="etc-r-d" type="number" step="0.1" value="25" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>`;
+                } else if (type === 'sqpipe') {
+                    box.innerHTML = `
+                        <div><label class="block text-xs font-semibold text-slate-400 mb-1">가로 H (mm)</label>
+                        <input id="etc-sq-h" type="number" value="100" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>
+                        <div><label class="block text-xs font-semibold text-slate-400 mb-1">세로 B (mm)</label>
+                        <input id="etc-sq-b" type="number" value="100" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>
+                        <div class="col-span-2"><label class="block text-xs font-semibold text-slate-400 mb-1">두께 t (mm)</label>
+                        <input id="etc-sq-t" type="number" step="0.1" value="3.2" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>`;
+                } else {
+                    box.innerHTML = `
+                        <div><label class="block text-xs font-semibold text-slate-400 mb-1">외경 D (mm)</label>
+                        <input id="etc-pi-d" type="number" step="0.1" value="114.3" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>
+                        <div><label class="block text-xs font-semibold text-slate-400 mb-1">두께 t (mm)</label>
+                        <input id="etc-pi-t" type="number" step="0.1" value="4.5" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white"></div>`;
+                }
+                calculateCurrent();
+            }
+
+            // SVG 렌더링 함수
+            function drawHBeamSvg(H, b1, tw, b2, tf1, tf2, title) {
+                const svg = $('section-svg');
+                const scale = Math.min(130 / Math.max(b1, b2, 1), 100 / Math.max(H, 1));
+                const sH = H * scale, sB1 = b1 * scale, sB2 = b2 * scale;
+                const sTf1 = Math.max(4, tf1 * scale), sTf2 = Math.max(4, tf2 * scale), sTw = Math.max(4, tw * scale);
+                const cx = 130, topY = (160 - sH) / 2;
+                svg.innerHTML = `
+                    <rect x="${cx - sB1 / 2}" y="${topY}" width="${sB1}" height="${sTf1}" fill="#3b82f6" rx="1"/>
+                    <rect x="${cx - sTw / 2}" y="${topY + sTf1}" width="${sTw}" height="${Math.max(4, sH - sTf1 - sTf2)}" fill="#2563eb"/>
+                    <rect x="${cx - sB2 / 2}" y="${topY + sH - sTf2}" width="${sB2}" height="${sTf2}" fill="#3b82f6" rx="1"/>
+                    <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">${title}</text>
+                    <text x="${cx}" y="${topY - 6}" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">B1:${b1}</text>
+                    <text x="${cx}" y="${topY + sH + 13}" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">B2:${b2}</text>
+                    <text x="${cx + Math.max(sB1, sB2) / 2 + 10}" y="${topY + sH / 2 + 3}" font-size="9" fill="#e2e8f0" font-weight="700">H:${H}</text>`;
+            }
+
+            function drawChannelSvg(h, b, c, t) {
+                const svg = $('section-svg');
+                const scale = Math.min(100 / Math.max(b, 1), 98 / Math.max(h, 1));
+                const sH = h * scale, sB = b * scale, sC = c * scale, sT = Math.max(4, t * scale);
+                const x = 130 - sB / 2, y = (160 - sH) / 2;
+                const lip = c > 0
+                    ? `<rect x="${x + sB - sT}" y="${y}" width="${sT}" height="${Math.min(sC, sH / 2.5)}" fill="#2563eb"/>
+                       <rect x="${x + sB - sT}" y="${y + sH - Math.min(sC, sH / 2.5)}" width="${sT}" height="${Math.min(sC, sH / 2.5)}" fill="#2563eb"/>`
+                    : '';
+                svg.innerHTML = `
+                    <rect x="${x}" y="${y}" width="${sT}" height="${sH}" fill="#3b82f6"/>
+                    <rect x="${x}" y="${y}" width="${sB}" height="${sT}" fill="#3b82f6"/>
+                    <rect x="${x}" y="${y + sH - sT}" width="${sB}" height="${sT}" fill="#3b82f6"/>
+                    ${lip}
+                    <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">${c > 0 ? '립찬넬' : 'C형강'}</text>
+                    <text x="${x - 8}" y="${y + sH / 2 + 3}" font-size="9" fill="#e2e8f0" text-anchor="end" font-weight="700">H:${h}</text>
+                    <text x="${x + sB / 2}" y="${y + sH + 14}" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">B:${b}</text>`;
+            }
+
+            function drawAngleSvg(a, b, t) {
+                const svg = $('section-svg');
+                const scale = Math.min(98 / Math.max(a, 1), 98 / Math.max(b, 1));
+                const sA = a * scale, sB = b * scale, sT = Math.max(6, t * scale);
+                const x = 130 - sB / 2, y = (160 - sA) / 2;
+                svg.innerHTML = `
+                    <rect x="${x}" y="${y}" width="${sT}" height="${sA}" fill="#3b82f6" rx="1"/>
+                    <rect x="${x}" y="${y + sA - sT}" width="${sB}" height="${sT}" fill="#3b82f6" rx="1"/>
+                    <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">ㄱ자 앵글</text>
+                    <text x="${x - 8}" y="${y + sA / 2 + 3}" font-size="9" fill="#e2e8f0" text-anchor="end" font-weight="700">${a}</text>
+                    <text x="${x + sB / 2}" y="${y + sA + 14}" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">${b}</text>`;
+            }
+
+            function drawDeckSvg(w, dp, thk) {
+                $('section-svg').innerHTML = `
+                    <path d="M 30 110 L 50 110 L 66 56 L 104 56 L 120 110 L 140 110 L 156 56 L 194 56 L 210 110 L 230 110"
+                        fill="none" stroke="#3b82f6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+                    <line x1="30" y1="126" x2="230" y2="126" stroke="#475569" stroke-width="1" stroke-dasharray="3,2"/>
+                    <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">골데크 플레이트 (${thk}t)</text>
+                    <text x="130" y="142" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">유효폭 ${w}mm / 골 깊이 ${dp}mm</text>`;
+            }
+
+            function drawEtcSvg(type, p1, p2, p3) {
+                const svg = $('section-svg');
+                if (type === 'plate') {
+                    svg.innerHTML = `
+                        <rect x="50" y="68" width="160" height="${Math.max(10, Math.min(34, p1 * 1.4))}" fill="#3b82f6" rx="2"/>
+                        <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">철판 (PL)</text>
+                        <text x="130" y="56" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">폭 ${p2}mm × 두께 ${p1}mm</text>`;
+                } else if (type === 'roundbar') {
+                    svg.innerHTML = `
+                        <circle cx="130" cy="82" r="42" fill="#3b82f6"/>
+                        <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">환봉</text>
+                        <text x="130" y="86" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="800">Ø${p1}</text>`;
+                } else if (type === 'sqpipe') {
+                    const sW = 90;
+                    const sH = Math.min(92, Math.max(40, sW * (p1 / Math.max(p2, 1))));
+                    svg.innerHTML = `
+                        <rect x="${130 - sW / 2}" y="${82 - sH / 2}" width="${sW}" height="${sH}" fill="none" stroke="#3b82f6" stroke-width="10" rx="4"/>
+                        <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">각파이프</text>
+                        <text x="130" y="146" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">${p1}×${p2}×${p3}t</text>`;
+                } else {
+                    svg.innerHTML = `
+                        <circle cx="130" cy="82" r="42" fill="none" stroke="#3b82f6" stroke-width="10"/>
+                        <text x="12" y="20" font-size="10" fill="#94a3b8" font-weight="700">원형파이프</text>
+                        <text x="130" y="146" font-size="9" fill="#e2e8f0" text-anchor="middle" font-weight="700">Ø${p1}×${p2}t</text>`;
+                }
+            }
+
+            // 중량 계산
+            function calculateCurrent() {
+                const density = getDensity();
+                const dFactor = density / 7.85;
+                let unitW = 0, unitText = 'kg/m', weightKg = 0, label = '', detail = '';
+
+                if (state.activeTab === 'hbeam') {
+                    const s = HBEAM_SPECS[parseInt($('hbeam-spec').value, 10) || 0];
+                    const len = num('hbeam-length');
+                    const qty = Math.max(1, num('hbeam-qty', 1));
+                    unitW = s.w * dFactor;
+                    weightKg = unitW * len * qty;
+                    label = s.name;
+                    detail = `L=${len}m × ${qty}EA`;
+                    drawHBeamSvg(s.h, s.b, s.t1, s.b, s.t2, s.t2, 'H형강');
+                } else if (state.activeTab === 'bh') {
+                    const h = num('bh-h', 400), tw = num('bh-tw', 9);
+                    const b1 = num('bh-b1', 200), tf1 = num('bh-tf1', 14);
+                    const b2 = num('bh-b2', 250), tf2 = num('bh-tf2', 16);
+                    const len = num('bh-length'), qty = Math.max(1, num('bh-qty', 1));
+                    const areaMm2 = (h * tw) + (b1 * tf1) + (b2 * tf2);
+                    unitW = (areaMm2 / 1000) * density;
+                    weightKg = unitW * len * qty;
+                    label = `BH-${h + tf1 + tf2}×${b1}/${b2}`;
+                    detail = `웹${h}×${tw}, L=${len}m × ${qty}EA`;
+                    drawHBeamSvg(h + tf1 + tf2, b1, tw, b2, tf1, tf2, '비정형 BH');
+                } else if (state.activeTab === 'channel') {
+                    const len = num('channel-length'), qty = Math.max(1, num('channel-qty', 1));
+                    if (state.channelMode === 'ks') {
+                        const s = CHANNEL_SPECS[parseInt($('channel-spec').value, 10) || 0];
+                        unitW = s.w * dFactor;
+                        label = s.name;
+                        drawChannelSvg(s.h, s.b, s.c, s.t);
+                    } else {
+                        const h = num('ch-h', 100), b = num('ch-b', 50), c = num('ch-c', 20), t = num('ch-t', 2.3);
+                        const devLen = Math.max(0, h + 2 * b + 2 * c - 4 * t);
+                        unitW = ((devLen * t) / 1000) * density;
+                        label = `C-${h}×${b}×${c}×${t}`;
+                        drawChannelSvg(h, b, c, t);
+                    }
+                    weightKg = unitW * len * qty;
+                    detail = `L=${len}m × ${qty}EA`;
+                } else if (state.activeTab === 'angle') {
+                    const s = ANGLE_SPECS[parseInt($('angle-spec').value, 10) || 0];
+                    const len = num('angle-length'), qty = Math.max(1, num('angle-qty', 1));
+                    unitW = s.w * dFactor;
+                    weightKg = unitW * len * qty;
+                    label = s.name;
+                    detail = `L=${len}m × ${qty}EA`;
+                    drawAngleSvg(s.a, s.b, s.t);
+                } else if (state.activeTab === 'deck') {
+                    unitText = 'kg/m²';
+                    const w = num('deck-width', 600), dp = num('deck-depth', 50);
+                    const thk = parseFloat($('deck-thickness').value) || 1.2;
+                    if (state.deckMode === 'dim') {
+                        const factor = num('deck-factor', 1.25);
+                        unitW = thk * density * factor;
+                        label = `데크 플레이트 (${thk}t, 계수${factor})`;
+                    } else {
+                        unitW = num('deck-unit-direct', 11.78);
+                        label = '데크 플레이트 (직접입력)';
+                    }
+                    if (state.deckBasis === 'area') {
+                        const area = num('deck-area');
+                        weightKg = unitW * area;
+                        detail = `면적 ${area} m²`;
+                    } else {
+                        const len = num('deck-length'), qty = Math.max(1, num('deck-qty', 1));
+                        const area = (w / 1000) * len * qty;
+                        weightKg = unitW * area;
+                        detail = `폭${w}mm×L${len}m×${qty}본 (${area.toFixed(2)}m²)`;
+                    }
+                    drawDeckSvg(w, dp, thk);
+                } else if (state.activeTab === 'etc') {
+                    const type = $('etc-type').value;
+                    const len = num('etc-length'), qty = Math.max(1, num('etc-qty', 1));
+                    if (type === 'plate') {
+                        const t = num('etc-p-t', 12), b = num('etc-p-b', 300);
+                        unitW = (t * b / 1000) * density;
+                        label = `PL-${t}×${b}`;
+                        drawEtcSvg('plate', t, b);
+                    } else if (type === 'roundbar') {
+                        const d = num('etc-r-d', 25);
+                        unitW = ((Math.PI * (d / 2) ** 2) / 1000) * density;
+                        label = `환봉 Ø${d}`;
+                        drawEtcSvg('roundbar', d);
+                    } else if (type === 'sqpipe') {
+                        const h = num('etc-sq-h', 100), b = num('etc-sq-b', 100), t = num('etc-sq-t', 3.2);
+                        const areaMm2 = (h * b) - Math.max(0, h - 2 * t) * Math.max(0, b - 2 * t);
+                        unitW = (areaMm2 / 1000) * density;
+                        label = `□-${h}×${b}×${t}`;
+                        drawEtcSvg('sqpipe', h, b, t);
+                    } else {
+                        const D = num('etc-pi-d', 114.3), t = num('etc-pi-t', 4.5);
+                        const areaMm2 = Math.PI * ((D / 2) ** 2 - Math.max(0, D / 2 - t) ** 2);
+                        unitW = (areaMm2 / 1000) * density;
+                        label = `원형파이프 Ø${D}×${t}`;
+                        drawEtcSvg('pipe', D, t);
+                    }
+                    weightKg = unitW * len * qty;
+                    detail = `L=${len}m × ${qty}EA`;
+                }
+
+                state.currentCalc = { label, detail, unitLabel: `${unitW.toFixed(2)} ${unitText}`, weightKg };
+                $('preview-unit-badge').textContent = `단위중량: ${unitW.toFixed(2)} ${unitText}`;
+                $('current-spec-label').textContent = `${label} · ${detail}`;
+                $('current-weight-kg').textContent = weightKg.toFixed(2);
+            }
+
+            // 물량표 렌더링
+            function renderBom() {
+                const list = $('items-list');
+                const totalKg = state.bom.reduce((sum, it) => sum + (it.weightKg || 0), 0);
+
+                $('list-count-badge').textContent = state.bom.length;
+                $('total-item-count').textContent = state.bom.length;
+                $('total-weight-kg').textContent = totalKg.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                $('total-weight-ton').textContent = (totalKg / 1000).toLocaleString('ko-KR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+                if (!state.bom.length) {
+                    list.innerHTML = '<div class="text-center py-8 text-xs text-slate-500">아직 추가된 부재가 없습니다.<br>치수를 입력하고 물량표에 추가해 주세요.</div>';
+                    return;
+                }
+
+                list.innerHTML = state.bom.map((it) => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5">
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-white truncate">${escapeHtml(it.label)}</p>
+                            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(it.detail)} · ${escapeHtml(it.unitLabel || '')}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-sm font-extrabold text-blue-400">${it.weightKg.toFixed(2)} <span class="text-[10px] font-semibold text-slate-400">kg</span></span>
+                            <button type="button" data-del-id="${it.id}" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-slate-400 hover:text-rose-300 flex items-center justify-center transition">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                    </div>`).join('');
+            }
+
+            // 도면 업로드 처리
+            function showWarning(title, msg, variant) {
+                const banner = $('drawing-warning-banner');
+                const icon = $('drawing-warning-icon');
+                $('drawing-warning-title').textContent = title;
+                $('drawing-warning-msg').textContent = msg;
+                banner.className = variant === 'red'
+                    ? 'rounded-xl border p-3.5 text-xs leading-relaxed bg-rose-950/70 border-rose-500/50 text-rose-200'
+                    : 'rounded-xl border p-3.5 text-xs leading-relaxed bg-amber-950/70 border-amber-500/50 text-amber-200';
+                icon.className = variant === 'red'
+                    ? 'fa-solid fa-circle-exclamation mt-0.5 text-base shrink-0 text-rose-400'
+                    : 'fa-solid fa-triangle-exclamation mt-0.5 text-base shrink-0 text-amber-400';
+                banner.classList.remove('hidden');
+            }
+
+            function hideWarning() {
+                $('drawing-warning-banner').classList.add('hidden');
+            }
+
+            async function handleDrawingUpload(e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                const lower = file.name.toLowerCase();
+                hideWarning();
+                $('drawing-results-wrapper').classList.add('hidden');
+                state.drawingItems = [];
+
+                // DWG 차단 및 경고
+                if (lower.endsWith('.dwg')) {
+                    const msg = "DWG 원본 파일은 직접 읽을 수 없습니다. AutoCAD에서 '다른 이름으로 저장 → DXF'로 변환한 뒤 다시 올려 주세요.";
+                    showWarning('DWG 파일 지원 불가', msg, 'red');
+                    showToast(msg);
+                    e.target.value = '';
+                    return;
+                }
+
+                $('drawing-status').classList.remove('hidden');
+                $('drawing-status-text').textContent = `'${file.name}' 분석 중...`;
+
+                try {
+                    let text = '';
+                    if (lower.endsWith('.dxf')) {
+                        const raw = await file.text();
+                        const lines = raw.split(/\r?\n/);
+                        const texts = [];
+                        for (let i = 0; i < lines.length - 1; i++) {
+                            const code = lines[i].trim();
+                            if (code === '1' || code === '3') {
+                                const val = lines[i + 1].trim();
+                                if (val) texts.push(val);
+                            }
+                        }
+                        text = texts.join(' \n ');
+                    } else if (lower.endsWith('.pdf')) {
+                        if (!window.pdfjsLib) throw new Error('PDF.js 로드 실패');
+                        const buf = await file.arrayBuffer();
+                        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                        for (let p = 1; p <= pdf.numPages; p++) {
+                            const page = await pdf.getPage(p);
+                            const content = await page.getTextContent();
+                            text += ' ' + content.items.map((it) => it.str).join(' ');
+                        }
+                        if (text.replace(/\s+/g, '').length < 10) {
+                            $('drawing-status').classList.add('hidden');
+                            const msg = '글자(텍스트) 정보가 없는 스캔 이미지 PDF로 보입니다. 벡터/텍스트가 살아있는 PDF로 다시 저장하거나 DXF 파일로 변환해 올려 주세요.';
+                            showWarning('이미지 스캔 PDF 감지', msg, 'amber');
+                            showToast(msg);
+                            e.target.value = '';
+                            return;
+                        }
+                    } else {
+                        $('drawing-status').classList.add('hidden');
+                        showToast('지원하지 않는 형식입니다. (.dxf 또는 .pdf 업로드)');
+                        e.target.value = '';
+                        return;
+                    }
+
+                    const found = extractSpecs(text);
+                    $('drawing-status').classList.add('hidden');
+
+                    if (!found.length) {
+                        showToast('도면 텍스트에서 철골 규격 패턴을 찾지 못했습니다.');
+                    } else {
+                        state.drawingItems = found;
+                        renderDrawingResults();
+                        showToast(`${found.length}건의 부재 규격을 추출했습니다.`);
+                    }
+                } catch {
+                    $('drawing-status').classList.add('hidden');
+                    showToast('파일 분석 중 오류가 발생했습니다.');
+                }
+                e.target.value = '';
+            }
+
+            function extractSpecs(rawText) {
+                const regex = /\b(?:BH|H|C|L|PL|□)[- ]?\d+(?:\.\d+)?(?:\s*[xX×*]\s*\d+(?:\.\d+)?)+(?:\s*(?:[,;]|\s)*L\s*=?\s*(\d{3,6}))?/gi;
+                const map = new Map();
+                let m;
+                while ((m = regex.exec(rawText)) !== null) {
+                    const spec = m[0].replace(/\s*L\s*=?\s*\d{3,6}/i, '').replace(/[xX*]/g, '×').replace(/\s+/g, '').toUpperCase();
+                    const lengthMm = m[1] ? parseInt(m[1], 10) : 6000;
+                    const key = `${spec}_${lengthMm}`;
+                    if (map.has(key)) {
+                        map.get(key).qty += 1;
+                    } else {
+                        map.set(key, {
+                            checked: true,
+                            spec,
+                            length: lengthMm,
+                            qty: 1,
+                            unitWeight: estimateUnitWeight(spec)
+                        });
+                    }
+                }
+                return Array.from(map.values());
+            }
+
+            function estimateUnitWeight(specStr) {
+                const d = getDensity();
+                const nums = (specStr.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+                if (specStr.startsWith('PL') && nums.length >= 2) {
+                    return (nums[0] * nums[1] / 1000) * d;
+                }
+                if ((specStr.startsWith('H') || specStr.startsWith('BH')) && nums.length >= 4) {
+                    const [h, b, tw, tf] = nums;
+                    const match = HBEAM_SPECS.find((s) => s.h === h && s.b === b);
+                    if (match) return match.w * (d / 7.85);
+                    return (((h - 2 * tf) * tw + 2 * b * tf) / 1000) * d;
+                }
+                if (specStr.startsWith('C') && nums.length >= 3) {
+                    return nums.length >= 4
+                        ? (((nums[0] + 2 * nums[1] + 2 * nums[2]) * nums[3]) / 1000) * d
+                        : (((nums[0] + 2 * nums[1]) * nums[2]) / 1000) * d;
+                }
+                if (specStr.startsWith('L') && nums.length >= 3) {
+                    return (((nums[0] + nums[1] - nums[2]) * nums[2]) / 1000) * d;
+                }
+                if (specStr.startsWith('□') && nums.length >= 3) {
+                    const [h, b, t] = nums;
+                    return ((h * b - Math.max(0, h - 2 * t) * Math.max(0, b - 2 * t)) / 1000) * d;
+                }
+                return 25.0;
+            }
+
+            function renderDrawingResults() {
+                $('drawing-count').textContent = state.drawingItems.length;
+                $('drawing-results-wrapper').classList.remove('hidden');
+                $('drawing-results-list').innerHTML = state.drawingItems.map((it, idx) => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 cursor-pointer min-w-0">
+                                <input type="checkbox" data-drw-chk="${idx}" ${it.checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-500">
+                                <span class="text-xs font-extrabold text-white truncate">${escapeHtml(it.spec)}</span>
+                            </label>
+                            <span class="text-[11px] font-bold text-emerald-400 shrink-0">${it.unitWeight.toFixed(2)} kg/m</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-400">
+                                <span class="mr-1.5 shrink-0">길이</span>
+                                <input type="number" data-drw-len="${idx}" value="${it.length}" class="w-full bg-transparent text-xs font-bold text-white focus:outline-none">
+                                <span class="ml-1 shrink-0">mm</span>
+                            </label>
+                            <label class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-400">
+                                <span class="mr-1.5 shrink-0">수량</span>
+                                <input type="number" min="1" data-drw-qty="${idx}" value="${it.qty}" class="w-full bg-transparent text-xs font-bold text-white focus:outline-none">
+                                <span class="ml-1 shrink-0">EA</span>
+                            </label>
+                        </div>
+                    </div>`).join('');
+            }
+
+            // 이벤트 바인딩
+            function bindEvents() {
+                $('tab-bar').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.tab-btn');
+                    if (btn) switchTab(btn.dataset.tab);
+                });
+
+                $('density-input').addEventListener('input', calculateCurrent);
+                $('input-card').addEventListener('input', (e) => {
+                    if (state.activeTab !== 'drawing' && !e.target.dataset.drwLen && !e.target.dataset.drwQty) {
+                        calculateCurrent();
+                    }
+                });
+                $('input-card').addEventListener('change', (e) => {
+                    if (e.target.id === 'etc-type') {
+                        updateEtcFields();
+                    } else if (state.activeTab !== 'drawing') {
+                        calculateCurrent();
+                    }
+                });
+
+                // C형강 모드
+                $('ch-mode-ks').addEventListener('click', () => {
+                    state.channelMode = 'ks';
+                    $('ch-ks-box').classList.remove('hidden');
+                    $('ch-custom-box').classList.add('hidden');
+                    $('ch-mode-ks').className = 'py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition';
+                    $('ch-mode-custom').className = 'py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition';
+                    calculateCurrent();
+                });
+                $('ch-mode-custom').addEventListener('click', () => {
+                    state.channelMode = 'custom';
+                    $('ch-ks-box').classList.add('hidden');
+                    $('ch-custom-box').classList.remove('hidden');
+                    $('ch-mode-custom').className = 'py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition';
+                    $('ch-mode-ks').className = 'py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition';
+                    calculateCurrent();
+                });
+
+                // 데크 모드 및 기준
+                $('deck-mode-dim').addEventListener('click', () => {
+                    state.deckMode = 'dim';
+                    $('deck-dim-box').classList.remove('hidden');
+                    $('deck-direct-box').classList.add('hidden');
+                    $('deck-mode-dim').className = 'py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition';
+                    $('deck-mode-direct').className = 'py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition';
+                    calculateCurrent();
+                });
+                $('deck-mode-direct').addEventListener('click', () => {
+                    state.deckMode = 'direct';
+                    $('deck-dim-box').classList.add('hidden');
+                    $('deck-direct-box').classList.remove('hidden');
+                    $('deck-mode-direct').className = 'py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition';
+                    $('deck-mode-dim').className = 'py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 transition';
+                    calculateCurrent();
+                });
+                $('deck-basis-area').addEventListener('click', () => {
+                    state.deckBasis = 'area';
+                    $('deck-area-box').classList.remove('hidden');
+                    $('deck-len-box').classList.add('hidden');
+                    $('deck-basis-area').className = 'py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white transition';
+                    $('deck-basis-len').className = 'py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 transition';
+                    calculateCurrent();
+                });
+                $('deck-basis-len').addEventListener('click', () => {
+                    state.deckBasis = 'len';
+                    $('deck-area-box').classList.add('hidden');
+                    $('deck-len-box').classList.remove('hidden');
+                    $('deck-basis-len').className = 'py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white transition';
+                    $('deck-basis-area').className = 'py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 transition';
+                    calculateCurrent();
+                });
+
+                // 물량표 추가 / 삭제 / 초기화 / 복사
+                $('add-current-btn').addEventListener('click', () => {
+                    if (!state.currentCalc.weightKg || state.currentCalc.weightKg <= 0) {
+                        return showToast('올바른 치수를 입력해 주세요.');
+                    }
+                    state.bom.unshift({
+                        id: Date.now() + Math.floor(Math.random() * 1000),
+                        ...state.currentCalc
+                    });
+                    saveBom();
+                    renderBom();
+                    showToast(`추가됨 (${state.currentCalc.weightKg.toFixed(2)} kg)`);
+                });
+
+                $('items-list').addEventListener('click', (e) => {
+                    const btn = e.target.closest('[data-del-id]');
+                    if (!btn) return;
+                    const id = Number(btn.dataset.delId);
+                    state.bom = state.bom.filter((it) => it.id !== id);
+                    saveBom();
+                    renderBom();
+                });
+
+                $('clear-bom-btn').addEventListener('click', () => {
+                    if (!state.bom.length) return;
+                    state.bom = [];
+                    saveBom();
+                    renderBom();
+                    showToast('물량표가 초기화되었습니다.');
+                });
+
+                $('copy-bom-btn').addEventListener('click', () => {
+                    if (!state.bom.length) return showToast('복사할 물량표 내역이 없습니다.');
+                    const totalKg = state.bom.reduce((s, it) => s + it.weightKg, 0);
+                    const lines = [
+                        '[철골 중량 산출 내역]',
+                        `강재 비중: ${getDensity().toFixed(2)} g/cm³`,
+                        '----------------------',
+                        ...state.bom.map((it, i) => `${i + 1}. ${it.label} (${it.detail}) : ${it.weightKg.toFixed(2)} kg`),
+                        '----------------------',
+                        `총 합계: ${totalKg.toFixed(2)} kg (${(totalKg / 1000).toFixed(3)} ton)`
+                    ];
+                    copyText(lines.join('\n'), '물량표 텍스트가 복사되었습니다.');
+                });
+
+                // 도면 업로드 이벤트
+                $('drawing-file-input').addEventListener('change', handleDrawingUpload);
+                $('drawing-results-list').addEventListener('change', (e) => {
+                    if (e.target.dataset.drwChk !== undefined) {
+                        state.drawingItems[Number(e.target.dataset.drwChk)].checked = e.target.checked;
+                    }
+                });
+                $('drawing-results-list').addEventListener('input', (e) => {
+                    if (e.target.dataset.drwLen !== undefined) {
+                        state.drawingItems[Number(e.target.dataset.drwLen)].length = Number(e.target.value) || 0;
+                    } else if (e.target.dataset.drwQty !== undefined) {
+                        state.drawingItems[Number(e.target.dataset.drwQty)].qty = Math.max(1, Number(e.target.value) || 1);
+                    }
+                });
+                $('toggle-all-drawing').addEventListener('click', () => {
+                    const allChecked = state.drawingItems.every((it) => it.checked);
+                    state.drawingItems.forEach((it) => { it.checked = !allChecked; });
+                    renderDrawingResults();
+                });
+                $('add-selected-drawing').addEventListener('click', () => {
+                    const selected = state.drawingItems.filter((it) => it.checked);
+                    if (!selected.length) return showToast('추가할 부재를 1개 이상 선택해 주세요.');
+                    selected.forEach((it) => {
+                        state.bom.unshift({
+                            id: Date.now() + Math.floor(Math.random() * 10000),
+                            label: `[도면] ${it.spec}`,
+                            detail: `L=${it.length}mm × ${it.qty}EA`,
+                            unitLabel: `${it.unitWeight.toFixed(2)} kg/m`,
+                            weightKg: it.unitWeight * (it.length / 1000) * it.qty
+                        });
+                    });
+                    saveBom();
+                    renderBom();
+                    showToast(`선택한 ${selected.length}건이 물량표에 추가되었습니다.`);
+                });
+
+                // 하단 제작자 메일 주소 복사
+                $('copy-email-btn').addEventListener('click', () => {
+                    copyText(EMAIL_ADDR, `메일 주소가 복사되었습니다: ${EMAIL_ADDR}`);
+                });
+            }
+
+            // 앱 초기화
+            function init() {
+                loadBom();
+                initSpecs();
+                renderTabs();
+                updateEtcFields();
+                bindEvents();
+                renderBom();
+                calculateCurrent();
+            }
+
+            // PWA 서비스 워커 등록
+            window.addEventListener('load', () => {
+                init();
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register('./sw.js').catch(() => {});
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
